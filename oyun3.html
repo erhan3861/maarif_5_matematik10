@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koşu Parkuru - Eşit Parçalar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Fredoka:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e67e22;
+            --dark-bg: #1a0f00;
+            --accent: #3498db;
+            --text-light: #c8d6e5;
+            --canvas-bg: #2d1a00;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            height: 100vh;
+            max-height: 780px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 24px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(230, 126, 34, 0.2);
+            height: 54px;
+            flex-shrink: 0;
+        }
+
+        .hud h1 {
+            font-family: 'Orbitron';
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .hud-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .hud-btn:hover {
+            background: var(--primary);
+            color: #10142b;
+        }
+
+        .btn-code {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-code:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .stage {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .info-panel {
+            background: rgba(230, 126, 34, 0.1);
+            border: 1px solid var(--primary);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.0rem;
+            margin-bottom: 8px;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        .canvas-container {
+            width: 90%;
+            max-width: 700px;
+            height: 310px;
+            background-color: var(--canvas-bg);
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 2px solid rgba(230, 126, 34, 0.3);
+            border-radius: 12px;
+            position: relative;
+            cursor: crosshair;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+        }
+
+        .discovery-bubble {
+            background: rgba(241, 196, 15, 0.15);
+            border: 1px solid rgba(241, 196, 15, 0.4);
+            border-left: 4px solid #f1c40f;
+            padding: 8px 14px;
+            border-radius: 8px;
+            color: #f1c40f;
+            font-size: 0.85rem;
+            font-weight: 600;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+            margin-top: 5px;
+            opacity: 0;
+            animation: bubbleFadeIn 0.8s ease forwards;
+        }
+
+        @keyframes bubbleFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .control-panel {
+            width: 90%;
+            max-width: 700px;
+            margin-top: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px;
+            border-radius: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tool-btn {
+            background: var(--primary);
+            border: none;
+            color: #10142b;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .tool-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+        }
+
+        .slider-container label {
+            font-size: 0.75rem;
+            color: #bdc3c7;
+            font-weight: bold;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #34495e;
+            border-radius: 2px;
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2c3e50;
+            transition: 0.3s;
+        }
+
+        .dot.done {
+            background: #2ecc71;
+        }
+
+        .dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-box {
+            background: var(--dark-bg);
+            border: 1px solid var(--primary);
+            color: var(--text-light);
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #8395a7;
+        }
+
+        .secret-letter {
+            font-size: 2rem;
+            color: #f1c40f;
+            font-family: 'Orbitron';
+            background: rgba(241, 196, 15, 0.1);
+            border: 2px dashed #f1c40f;
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="hud">
+        <button class="hud-btn" onclick="menuyeDon()">❮ MENÜ</button>
+        <h1>KOŞU PARKURU</h1>
+        <div style="display:flex; gap:8px;">
+            <button class="hud-btn" onclick="openModal('missionModal')">📜 GÖREV</button>
+            <button class="hud-btn btn-code" onclick="openModal('codeModal')">💻 KODLA</button>
+        </div>
+    </div>
+
+    <div class="stage">
+        <div class="info-panel" id="instruction">
+            🏃 <b>1. Adım:</b> Koşu parkurunun <b>başlangıç noktasını</b> belirle (solda bir yere tıkla).
+        </div>
+        <div class="canvas-container"><canvas id="gameCanvas"></canvas></div>
+        <div id="discoveryArea"></div>
+        <div class="control-panel" id="controlPanel">
+            <div class="slider-container">
+                <label>Pergel Açıklığı (Bayrak Aralığı): <span id="aralikVal" style="color:var(--accent);">50
+                        br</span></label>
+                <input type="range" id="aralikSlider" min="30" max="100" value="50" oninput="onSliderChange()">
+            </div>
+            <button class="tool-btn" id="kesBtn" onclick="bayrakDik()">🚩 BAYRAK DİK (Eşit Parça Kes)</button>
+        </div>
+        <div class="progress-dots">
+            <div class="dot active" id="dot0"></div>
+            <div class="dot" id="dot1"></div>
+            <div class="dot" id="dot2"></div>
+            <div class="dot" id="dot3"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="missionModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('missionModal')">&times;</span>
+            <h2 style="color:var(--primary); margin-top:0;">GÖREV TALİMATI</h2>
+            <div
+                style="background:rgba(255,255,255,0.05); padding:12px; border-radius:10px; text-align:left; margin-bottom:10px; border-left:4px solid var(--primary);">
+                <p style="font-size:0.85rem; margin:0; color:#bdc3c7;"><b>Kazanım (MAT.5.3.2):</b> Pergel ve ölçüsüz
+                    cetvel yardımıyla bir ışının başlangıç noktasından itibaren yan yana eşit uzunlukta doğru parçaları
+                    keser.</p>
+            </div>
+            <p style="font-size:0.85rem; line-height:1.4;">Spor gününde koşu parkuruna eşit aralıklarla bayrak dikmen
+                gerekiyor! Pergeli kullanarak ışın üzerinde eşit doğru parçaları kes.</p>
+        </div>
+    </div>
+
+    <div class="modal" id="codeModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('codeModal')">&times;</span>
+            <h2 style="color:var(--accent); margin-top:0;">KOD LABORATUVARI</h2>
+            <p style="font-size:0.85rem;">Kodu kopyala ve editörde bayrak sayısını değiştir!</p>
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:15px;">
+                <button id="copyBtn" class="hud-btn btn-code" onclick="copyStudentCode()"
+                    style="padding:10px 15px; font-weight:bold;">📄 KODU KOPYALA</button>
+                <a href="https://app.talent14.com/codeEditor" target="_blank" class="hud-btn btn-code"
+                    style="padding:10px 15px; background:var(--accent); color:#10142b; font-weight:bold;">💻 EDİTÖRDE
+                    DENE</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-box">
+            <div style="font-size:3rem; margin-bottom:5px;">🏅</div>
+            <h2 style="color:var(--primary); font-size:1.2rem;">PARKUR HAZIR!</h2>
+            <p style="font-size:0.85rem; line-height:1.5;">Pergel ile ışın üzerinde <b>eşit uzunlukta doğru
+                    parçaları</b> keserek bayrakları yan yana diktin!</p>
+            <div
+                style="background:rgba(230,126,34,0.1); padding:10px; border-radius:8px; border-left:4px solid var(--primary); text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#bdc3c7;">📌 <b>Keşif:</b> Pergeli aynı açıklıkta tutarak
+                    ışın üzerinde adım adım ilerlersin. Her adım <b>eşit uzunlukta bir doğru parçası</b> oluşturur!</p>
+            </div>
+            <div
+                style="background:rgba(241,196,15,0.1); padding:10px; border-radius:8px; border-left:4px solid #f1c40f; text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#f1c40f;">💡 <b>Günlük Hayat:</b> Elektrik direkleri, otobüs
+                    durakları, ağaç sıraları... Hepsi eşit aralıklı noktalarla oluşturulur!</p>
+            </div>
+            <div style="margin-top:10px;">
+                <div style="font-size:0.8rem; color:#8395a7;">GİZLİ ŞİFRE HARFİNİ BULDUN!</div>
+                <div class="secret-letter">T</div>
+            </div><br>
+            <button class="hud-btn" onclick="gorevTamamDon()"
+                style="display:inline-block; background:var(--primary); padding:10px 30px; color:#10142b;">MENÜYE
+                DÖN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const instText = document.getElementById('instruction');
+        const discoveryArea = document.getElementById('discoveryArea');
+        const controlPanel = document.getElementById('controlPanel');
+        const aralikSlider = document.getElementById('aralikSlider');
+        const aralikVal = document.getElementById('aralikVal');
+
+        function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; drawCanvas(); }
+        window.addEventListener('resize', resizeCanvas);
+
+        let state = 0;
+        let baslangic = null, yon = null;
+        let aralik = 50;
+        let bayraklar = [];
+        let animIndex = 0;
+
+        canvas.addEventListener('mousedown', function (e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            if (state === 0) {
+                baslangic = { x, y };
+                state = 1;
+                setDot(0, 'done'); setDot(1, 'active');
+                instText.innerHTML = "🏃 <b>2. Adım:</b> Parkurun <b>yönünü</b> belirle! Koşu yönüne tıkla.";
+                showDiscovery("💡 Bu noktadan bir IŞIN başlayacak. Işın = başlangıcı belli, bir yöne sonsuz uzayan geometrik şekil!");
+                drawCanvas();
+            }
+            else if (state === 1) {
+                if (Math.hypot(x - baslangic.x, y - baslangic.y) < 50) { instText.innerHTML = "⚠️ Başlangıca çok yakın! Yönü biraz daha ileriye belirle."; return; }
+                yon = { x, y };
+                state = 2;
+                setDot(1, 'done'); setDot(2, 'active');
+                instText.innerHTML = "📏 <b>3. Adım:</b> Işın hazır! Pergel açıklığını ayarla ve <b>BAYRAK DİK</b> butonuna tıkla.";
+                showDiscovery("💡 Pergelin açıklığını ayarlayarak bayraklar arası mesafeyi belirle. Her aralık EŞİT olacak!");
+                controlPanel.style.display = 'flex';
+                drawCanvas();
+            }
+        });
+
+        function onSliderChange() {
+            aralik = parseInt(aralikSlider.value);
+            aralikVal.innerText = aralik + " br";
+            drawCanvas();
+        }
+
+        function bayrakDik() {
+            if (state !== 2) return;
+            state = 3;
+            setDot(2, 'done'); setDot(3, 'active');
+            aralik = parseInt(aralikSlider.value);
+
+            const angle = Math.atan2(yon.y - baslangic.y, yon.x - baslangic.x);
+            bayraklar = [];
+
+            // 5 bayrak noktası hesapla
+            for (let i = 1; i <= 5; i++) {
+                bayraklar.push({
+                    x: baslangic.x + Math.cos(angle) * aralik * i,
+                    y: baslangic.y + Math.sin(angle) * aralik * i,
+                    placed: false
+                });
+            }
+
+            animIndex = 0;
+            controlPanel.style.display = 'none';
+            instText.innerHTML = "🚩 Pergel ışın üzerinde ilerliyor... Eşit aralıklarla bayraklar dikiliyor!";
+
+            animateBayrak();
+        }
+
+        function animateBayrak() {
+            if (animIndex >= bayraklar.length) {
+                // Tamamlandı
+                state = 4;
+                setDot(3, 'done');
+                showDiscovery(`🎯 5 bayrak eşit aralıkla dikildi! Her iki bayrak arası tam ${aralik} birim. Pergel bunu garantiler!`);
+                instText.innerHTML = `✅ <b>TAMAMLANDI!</b> Pergel ile ışın üzerinde 5 eşit parça (${aralik} br) kesildi!`;
+
+                // Parlama
+                let fl = 0;
+                const flInt = setInterval(() => {
+                    fl++;
+                    bayraklar.forEach(b => b.glow = fl % 2 === 0);
+                    drawCanvas();
+                    if (fl >= 6) { clearInterval(flInt); setTimeout(() => openModal('resultModal'), 800); }
+                }, 250);
+                return;
+            }
+
+            bayraklar[animIndex].placed = true;
+
+            // Pergel yayı animasyonu
+            let arcProgress = 0;
+            const prevX = animIndex === 0 ? baslangic.x : bayraklar[animIndex - 1].x;
+            const prevY = animIndex === 0 ? baslangic.y : bayraklar[animIndex - 1].y;
+
+            function drawArc() {
+                arcProgress += 0.04;
+                if (arcProgress > 1) arcProgress = 1;
+
+                drawCanvas();
+
+                // Pergel yayı
+                ctx.beginPath();
+                ctx.arc(prevX, prevY, aralik, -Math.PI * 0.3, -Math.PI * 0.3 + Math.PI * 0.6 * arcProgress);
+                ctx.strokeStyle = "rgba(52,152,219,0.6)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                if (arcProgress < 1) {
+                    requestAnimationFrame(drawArc);
+                } else {
+                    showDiscovery(`🚩 ${animIndex + 1}. bayrak dikildi! Başlangıçtan uzaklık: ${aralik * (animIndex + 1)} birim`);
+                    animIndex++;
+                    setTimeout(animateBayrak, 600);
+                }
+            }
+            drawArc();
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Çim/parkur arka planı
+            ctx.fillStyle = "rgba(139,69,19,0.15)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Işın çizimi
+            if (baslangic && yon) {
+                const angle = Math.atan2(yon.y - baslangic.y, yon.x - baslangic.x);
+                const endX = baslangic.x + Math.cos(angle) * 2000;
+                const endY = baslangic.y + Math.sin(angle) * 2000;
+
+                // Glow
+                ctx.beginPath();
+                ctx.moveTo(baslangic.x, baslangic.y);
+                ctx.lineTo(endX, endY);
+                ctx.strokeStyle = "rgba(230,126,34,0.2)"; ctx.lineWidth = 10; ctx.stroke();
+
+                // Core
+                ctx.beginPath();
+                ctx.moveTo(baslangic.x, baslangic.y);
+                ctx.lineTo(endX, endY);
+                ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 3; ctx.stroke();
+
+                // Ok ucu
+                ctx.fillStyle = "#e67e22"; ctx.font = "bold 16px serif";
+                ctx.fillText("→", baslangic.x + Math.cos(angle) * 200, baslangic.y + Math.sin(angle) * 200 - 10);
+                ctx.font = "10px Orbitron"; ctx.fillText("Işın", baslangic.x + Math.cos(angle) * 200 + 20, baslangic.y + Math.sin(angle) * 200 - 10);
+            }
+
+            // Bayraklar
+            bayraklar.forEach((b, i) => {
+                if (!b.placed) return;
+
+                // Eşit parça çizgisi
+                const prev = i === 0 ? baslangic : bayraklar[i - 1];
+                ctx.beginPath();
+                ctx.moveTo(prev.x, prev.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.strokeStyle = "#3498db"; ctx.lineWidth = 4;
+                ctx.shadowBlur = b.glow ? 20 : 0; ctx.shadowColor = "#3498db";
+                ctx.stroke(); ctx.shadowBlur = 0;
+
+                // Uzunluk etiketi
+                ctx.fillStyle = "#3498db"; ctx.font = "bold 11px Orbitron";
+                const mx = (prev.x + b.x) / 2, my = (prev.y + b.y) / 2;
+                ctx.fillText(`${aralik}`, mx, my - 12);
+
+                // Bayrak noktası
+                ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = "#e74c3c"; ctx.fill();
+
+                // Bayrak emoji
+                ctx.font = "18px serif";
+                ctx.fillText("🚩", b.x - 9, b.y - 14);
+
+                // Numara
+                ctx.fillStyle = "#fff"; ctx.font = "bold 10px Orbitron";
+                ctx.fillText(`${i + 1}`, b.x - 4, b.y + 4);
+            });
+
+            // Başlangıç noktası
+            if (baslangic) {
+                ctx.beginPath(); ctx.arc(baslangic.x, baslangic.y, 10, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(241,196,15,0.2)"; ctx.fill();
+                ctx.beginPath(); ctx.arc(baslangic.x, baslangic.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = "#f1c40f"; ctx.fill();
+                ctx.fillStyle = "#fff"; ctx.font = "bold 12px Orbitron";
+                ctx.fillText("START", baslangic.x - 20, baslangic.y - 16);
+            }
+        }
+
+        function showDiscovery(t) { discoveryArea.innerHTML = `<div class="discovery-bubble">${t}</div>`; }
+        function setDot(i, s) { const d = document.getElementById('dot' + i); d.className = 'dot'; if (s) d.classList.add(s); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function menuyeDon() { if (window.parent && window.parent !== window) window.parent.postMessage({ tip: 'MENUYE_DON' }, '*'); else window.location.href = 'index.html'; }
+        function gorevTamamDon() { if (window.parent && window.parent !== window) { window.parent.postMessage({ tip: 'GOREV_TAMAM', id: 3, harf: 'T' }, '*'); setTimeout(() => menuyeDon(), 300); } else window.location.href = 'index.html'; }
+        function copyStudentCode() {
+            const btn = document.getElementById('copyBtn'); btn.innerHTML = "⌛...";
+            fetch('ogrenci_kodu3.txt').then(r => r.text()).then(kod => { if (navigator.clipboard && window.isSecureContext && window.parent === window) return navigator.clipboard.writeText(kod); else { const ta = document.createElement('textarea'); ta.value = kod; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); } })
+                .then(() => { btn.innerHTML = "✓ TAMAM"; btn.style.background = "#2ecc71"; setTimeout(() => { btn.innerHTML = "📄 KODU KOPYALA"; btn.style.background = "transparent"; }, 2000); }).catch(() => alert("Dosya bulunamadı!"));
+        }
+        resizeCanvas();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,425 @@
+<!-- ============================================================
+   🦸 DİKME KAHRAMANI - ÖĞRENCİ KODU
+   📌 Konu: Farklı noktalardan dikme çizme, eşit/farklı uzunluklar
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dikme Kahramanı - Kodlama Pratiği</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #0f0e17;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        h2 { color: #e94560; }
+        canvas {
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            margin: 10px;
+            cursor: crosshair;
+        }
+        .bilgi {
+            background: rgba(233, 69, 96, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #e94560;
+            max-width: 550px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #c0392b; }
+
+        /* ===== TABLO STİLİ ===== */
+        table {
+            border-collapse: collapse;       /* Kenarlıkları birleştir */
+            width: 90%;
+            max-width: 500px;
+            margin: 10px;
+            font-size: 14px;
+        }
+        th {
+            background: rgba(233, 69, 96, 0.3);
+            color: #e94560;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        td {
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #bdc3c7;
+            text-align: center;
+        }
+        .enKisa {
+            background: rgba(46, 204, 113, 0.2);
+            color: #2ecc71;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>🦸 Dikme Kahramanı</h2>
+    <canvas id="cizimAlani" width="550" height="350"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        Zemin doğrusunun üst kısmına tıklayarak kahramanlar yerleştir! (En az 2, en fazla 5)
+    </div>
+
+    <div>
+        <button onclick="dikmeleriIndir()">📐 Dikmeleri İndir</button>
+        <button onclick="karsilastir()">📊 Karşılaştır</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <!-- Karşılaştırma tablosu (JavaScript ile doldurulacak) -->
+    <table id="sonucTablosu" style="display: none;">
+        <thead>
+            <tr>
+                <th>Kahraman</th>
+                <th>Yükseklik (Y)</th>
+                <th>Dikme Uzunluğu</th>
+                <th>Sonuç</th>
+            </tr>
+        </thead>
+        <tbody id="tabloIci"></tbody>
+    </table>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: DEĞİŞKENLER
+    // ============================================================
+    
+    const canvas = document.getElementById('cizimAlani');
+    const ctx = canvas.getContext('2d');
+
+    // Zemin doğrusunun Y konumu
+    const zeminY = canvas.height * 0.85;
+
+    // Kahramanlar dizisi — her kahraman: {x, y, emoji, isim, renk}
+    let kahramanlar = [];
+
+    // Kahraman bilgileri
+    // Diziler içinden sırayla seçilecek
+    const isimler  = ['Atlas', 'Zara', 'Nova', 'Titan', 'Luna'];
+    const emojiler = ['🦸', '🦸‍♀️', '🦹', '🦸', '🦹‍♀️'];
+    const renkler  = ['#e74c3c', '#3498db', '#9b59b6', '#f39c12', '#2ecc71'];
+
+    // ============================================================
+    // 📚 BÖLÜM 2: ZEMİN ÇİZİMİ
+    // ============================================================
+    
+    function zeminCiz() {
+        // Zemin doğrusu
+        ctx.beginPath();
+        ctx.moveTo(0, zeminY);                  // Sol kenardan
+        ctx.lineTo(canvas.width, zeminY);       // Sağ kenara
+        ctx.strokeStyle = '#2ecc71';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+
+        // Etiket
+        ctx.fillStyle = '#2ecc71';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('ZEMİN (Doğru)', 10, zeminY + 20);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 3: TIKLAMA İLE KAHRAMAN YERLEŞTIRME
+    // ============================================================
+    
+    canvas.addEventListener('mousedown', function(e) {
+        // Maksimum 5 kahraman
+        if (kahramanlar.length >= 5) {
+            mesajGoster('⚠️ En fazla 5 kahraman yerleştirebilirsin!');
+            return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Zemine çok yakınsa uyarı
+        if (y > zeminY - 20) {
+            mesajGoster('⚠️ Zemine çok yakın! Daha yukarıya koy.');
+            return;
+        }
+
+        // En üstte de sınır koy
+        if (y < 30) {
+            mesajGoster('⚠️ Çok yüksek! Biraz aşağı gel.');
+            return;
+        }
+
+        // Kahraman bilgilerini belirle
+        const index = kahramanlar.length;      // Kaçıncı kahraman
+        
+        // Kahramanı diziye ekle
+        // push = Dizinin sonuna eleman ekle
+        kahramanlar.push({
+            x: x,
+            y: y,
+            emoji: emojiler[index],
+            isim: isimler[index],
+            renk: renkler[index],
+            dikmeUzunluk: Math.round(zeminY - y)   // Dikme uzunluğu = zemine uzaklık
+            // Math.round = En yakın tam sayıya yuvarla
+        });
+
+        // Ekranı yeniden çiz
+        ekraniCiz();
+
+        mesajGoster(`${emojiler[index]} ${isimler[index]} yerleştirildi! Yükseklik: ${Math.round(zeminY - y)} px. (Toplam: ${kahramanlar.length} kahraman)`);
+    });
+
+    // ============================================================
+    // 📚 BÖLÜM 4: EKRANI ÇİZME
+    // ============================================================
+
+    function ekraniCiz() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Yıldızlı arka plan
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        for (let i = 0; i < 30; i++) {
+            ctx.beginPath();
+            ctx.arc(
+                (i * 137.5 + 20) % canvas.width,    // x = dağınık konum
+                (i * 97.3 + 10) % canvas.height,     // y = dağınık konum
+                1, 0, Math.PI * 2
+            );
+            ctx.fill();
+        }
+
+        // Zemin
+        zeminCiz();
+
+        // Kahramanları çiz
+        kahramanlar.forEach(function(k) {
+            // Glow (parlama efekti)
+            ctx.beginPath();
+            ctx.arc(k.x, k.y, 18, 0, Math.PI * 2);
+            ctx.fillStyle = k.renk + '33';    // '33' = düşük opaklık
+            ctx.fill();
+
+            // Kahraman noktası
+            ctx.beginPath();
+            ctx.arc(k.x, k.y, 8, 0, Math.PI * 2);
+            ctx.fillStyle = k.renk;
+            ctx.fill();
+
+            // Emoji
+            ctx.font = '18px Arial';
+            ctx.fillText(k.emoji, k.x - 9, k.y - 16);
+
+            // İsim
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Arial';
+            ctx.fillText(k.isim, k.x - 15, k.y + 28);
+        });
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 5: DİKME İNDİRME FONKSİYONU
+    // ============================================================
+
+    function dikmeleriIndir() {
+        if (kahramanlar.length < 2) {
+            mesajGoster('⚠️ En az 2 kahraman yerleştir!');
+            return;
+        }
+
+        ekraniCiz();
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: DİKME
+        // ═══════════════════════════════════════════════
+        // Dikme = Bir doğrunun dışındaki noktadan o doğruya 
+        //         DİK (90°) olarak çizilen doğru parçası.
+        // 
+        // Önemli özellikler:
+        // 1. Bir noktadan bir doğruya YALNIZ BİR dikme çizilebilir.
+        // 2. Dikme o noktadan doğruya çizilen EN KISA yoldur.
+        // 3. Farklı noktalardan eşit veya farklı uzunluklarda
+        //    dikmeler çizilebilir.
+
+        kahramanlar.forEach(function(k) {
+            // Dikme çizgisi (noktadan zemine dikey)
+            ctx.beginPath();
+            ctx.moveTo(k.x, k.y);         // Kahramandan başla
+            ctx.lineTo(k.x, zeminY);       // Zemine kadar
+            ctx.strokeStyle = k.renk;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // ─── 90° (Dik Açı) Sembolü ───
+            // Küçük kare çizerek dik açıyı gösteriyoruz
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(k.x, zeminY - 14, 14, 14);
+            // L şeklindeki küçük kare → 90° olduğunu gösterir
+
+            // Nokta (kesişim noktası)
+            ctx.beginPath();
+            ctx.arc(k.x + 7, zeminY - 7, 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+
+            // Uzunluk etiketi
+            ctx.fillStyle = k.renk;
+            ctx.font = 'bold 12px Arial';
+            ctx.fillText(k.dikmeUzunluk + ' px', k.x + 12, (k.y + zeminY) / 2 + 5);
+
+            // 90° yazısı
+            ctx.fillStyle = '#fff';
+            ctx.font = '9px Arial';
+            ctx.fillText('90°', k.x + 16, zeminY - 4);
+        });
+
+        mesajGoster(`📐 ${kahramanlar.length} dikme indirildi! Her biri 90° ile zemine iniyor. Uzunluklar: ${kahramanlar.map(k => k.dikmeUzunluk + ' px').join(', ')}`);
+        // map = Dizideki her elemanı dönüştürür
+        // join = Dizi elemanlarını birleştirir
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 6: KARŞILAŞTIRMA TABLOSU
+    // ============================================================
+
+    function karsilastir() {
+        if (kahramanlar.length < 2) {
+            mesajGoster('⚠️ Önce en az 2 kahraman yerleştirip dikmeleri indir!');
+            return;
+        }
+
+        // Dikmeler çizilmemişsse çiz
+        dikmeleriIndir();
+
+        // En kısa dikmeyi bul
+        // Math.min = Verilen sayılardan en küçüğünü bulur
+        // ... (spread operatörü) = Diziyi aç
+        const enKisa = Math.min(...kahramanlar.map(k => k.dikmeUzunluk));
+
+        // ═══════════════════════════════════════════════
+        // 📐 HTML TABLOSU OLUŞTURMA
+        // ═══════════════════════════════════════════════
+        // map + join ile HTML tablosu oluşturuyoruz
+        
+        let tabloHTML = '';
+        
+        kahramanlar.forEach(function(k) {
+            // Her kahraman için bir satır oluştur
+            const enKisaMi = k.dikmeUzunluk === enKisa;
+            
+            tabloHTML += '<tr' + (enKisaMi ? ' class="enKisa"' : '') + '>';
+            tabloHTML += '<td style="color:' + k.renk + '">' + k.emoji + ' ' + k.isim + '</td>';
+            tabloHTML += '<td>' + Math.round(k.y) + ' px</td>';
+            tabloHTML += '<td>' + k.dikmeUzunluk + ' px</td>';
+            tabloHTML += '<td>' + (enKisaMi ? 'EN KISA ✓' : 'UZUN') + '</td>';
+            tabloHTML += '</tr>';
+        });
+
+        // Tabloyu HTML'e ekle
+        document.getElementById('tabloIci').innerHTML = tabloHTML;
+        document.getElementById('sonucTablosu').style.display = 'table';
+
+        // Eşit uzunlukta dikme var mı kontrol et
+        const uzunluklar = kahramanlar.map(k => k.dikmeUzunluk);
+        // Set = Tekrar eden elemanları kaldırır (benzersiz değerler)
+        const benzersizUzunluklar = new Set(uzunluklar);
+        const esitVar = benzersizUzunluklar.size < uzunluklar.length;
+
+        let sonucMesaj = `📊 Karşılaştırma tablosu hazır! `;
+        if (esitVar) {
+            sonucMesaj += 'Bazı dikmeler EŞİT uzunlukta — aynı yükseklikten yerleştirilen kahramanlar!';
+        } else {
+            sonucMesaj += 'Tüm dikmeler FARKLI uzunlukta — her kahraman farklı yükseklikte!';
+        }
+        sonucMesaj += ' → Farklı noktalardan eşit veya farklı uzunluklarda dikmeler çizilebilir!';
+        
+        mesajGoster(sonucMesaj);
+    }
+
+    // Temizle ve mesaj
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        kahramanlar = [];
+        document.getElementById('sonucTablosu').style.display = 'none';
+        zeminCiz();
+        mesajGoster('Zemin doğrusunun üst kısmına tıklayarak kahramanlar yerleştir! (En az 2, en fazla 5)');
+    }
+
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+
+    // Sayfa yüklenince zemini çiz
+    zeminCiz();
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Kahraman emojilerini değiştir
+    → const emojiler dizisini bul
+    → Kendi süper kahraman emojilerini ekle
+    → Örnek: ['🧙', '🧝', '🧚', '🦊', '🐲']
+
+    GÖREV 2 (Kolay): Dikme çizgisini daha kalın yap
+    → dikmeleriIndir fonksiyonundaki ctx.lineWidth = 3 satırını bul
+    → 3 yerine 6 yaz
+    → Dikme çizgileri daha kalın olacak!
+
+    GÖREV 3 (Orta): En uzun dikmeyi de tablo içinde işaretle
+    → karsilastir fonksiyonunda enKisa değişkeninden SONRA ekle:
+    
+    const enUzun = Math.max(...kahramanlar.map(k => k.dikmeUzunluk));
+    
+    → Sonra forEach içindeki koşulu güncelle:
+    → 'EN KISA ✓' yerine 'EN KISA ✓' olsun ama
+    → enUzun kontrolü de ekle:
+    
+    if (k.dikmeUzunluk === enKisa) 'EN KISA ✓'
+    else if (k.dikmeUzunluk === enUzun) 'EN UZUN ↑'
+    else 'ORTA'
+
+    GÖREV 4 (Orta): 2 kahramanı AYNI yüksekliğe yerleştir
+    → Canvas'a tıklarken 2 kahramanı yakın Y değerlerine koy
+    → "Karşılaştır" butonuna bas
+    → Dikmeleri eşit mi, farklı mı? Neden?
+
+    GÖREV 5 (Zor): Dikme uzunluğuna göre sıralama yap
+    → karsilastir fonksiyonuna şu kodu ekle (tabloHTML'den ÖNCE):
+    
+    kahramanlar.sort(function(a, b) {
+        return a.dikmeUzunluk - b.dikmeUzunluk;
+    });
+    
+    → sort = Diziyi sıralar
+    → a.dikmeUzunluk - b.dikmeUzunluk = Küçükten büyüğe sırala
+    → b.dikmeUzunluk - a.dikmeUzunluk yazarsan büyükten küçüğe sıralar!
+    → Tablo artık sıralı görünecek!
+
+    ============================================================ -->
+
+</body>
+</html>

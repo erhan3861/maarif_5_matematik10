@@ -1,0 +1,299 @@
+<!-- ============================================================
+   🌸 BAHÇE TASARIMI - ÖĞRENCİ KODU
+   📌 Konu: Çember yarıçapları eşittir + Eşit yarıçaplı çemberler
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Bahçe Tasarımı - Kodlama Pratiği</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #0d1f0d;       /* Koyu yeşil arka plan */
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        h2 { color: #27ae60; }
+        canvas {
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            cursor: crosshair;
+            margin: 10px;
+        }
+        .bilgi {
+            background: rgba(39, 174, 96, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #27ae60;
+            max-width: 500px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        button {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #219a52; }
+
+        /* ===== AYAR PANELİ ===== */
+        .ayar-panel {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 5px;
+        }
+        .ayar-panel label { font-size: 14px; color: #2ecc71; }
+        input[type=range] { width: 150px; }
+    </style>
+</head>
+<body>
+
+    <h2>🌸 Bahçe Tasarımı</h2>
+    <canvas id="cizimAlani" width="500" height="400"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        Merkezin yerini ve yarıçapı ayarla, sonra "Çember Çiz" butonuna bas!
+    </div>
+
+    <!-- ===== YARIÇAP AYARI ===== -->
+    <div class="ayar-panel">
+        <label>Yarıçap: <span id="yaricapDeger">80</span> piksel</label>
+        <input type="range" id="yaricapSlider" min="30" max="180" value="80"
+            oninput="yaricapDegistir()">
+    </div>
+
+    <div>
+        <button onclick="cemberCiz()">🌸 Çember Çiz</button>
+        <button onclick="yaricaplariGoster()">📏 Yarıçapları Göster</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: DEĞİŞKENLER
+    // ============================================================
+    
+    const canvas = document.getElementById('cizimAlani');
+    const ctx = canvas.getContext('2d');
+
+    // Çemberin merkezi — canvas'ın ortası
+    // canvas.width / 2 = Canvas genişliğinin yarısı (orta nokta)
+    let merkezX = canvas.width / 2;
+    let merkezY = canvas.height / 2;
+
+    // Yarıçap değişkeni — slider ile değişecek
+    let yaricap = 80;
+
+    // Çizilen çemberlerin bilgilerini saklayan dizi
+    // Her çember = {x, y, r, renk}
+    let cemberler = [];
+
+    // Renk listesi — her yeni çember farklı renkte olacak
+    const renkler = ['#27ae60', '#e74c3c', '#3498db', '#f39c12', '#9b59b6'];
+
+    // ============================================================
+    // 📚 BÖLÜM 2: TIKLAMA İLE MERKEZ SEÇ
+    // ============================================================
+    
+    canvas.addEventListener('mousedown', function(e) {
+        const rect = canvas.getBoundingClientRect();
+        merkezX = e.clientX - rect.left;
+        merkezY = e.clientY - rect.top;
+
+        // Merkez noktasını çiz
+        ekraniCiz();
+        merkezNoktaCiz(merkezX, merkezY);
+
+        mesajGoster('⛲ Merkez seçildi! "Çember Çiz" butonuna bas.');
+    });
+
+    // ============================================================
+    // 📚 BÖLÜM 3: FONKSİYONLAR
+    // ============================================================
+
+    // 🔴 Merkez noktası çizen fonksiyon
+    function merkezNoktaCiz(x, y) {
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f1c40f';      // Sarı nokta
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('⛲ Merkez', x - 30, y - 12);
+    }
+
+    // 🌸 Çember çizen fonksiyon
+    function cemberCiz() {
+        // Kaçıncı çember olduğunu bul (renk seçimi için)
+        const renkIndex = cemberler.length % renkler.length;
+        // % operatörü = Bölme işleminin KALANINI verir
+        // Örnek: 3 % 5 = 3, 5 % 5 = 0, 7 % 5 = 2
+
+        const renk = renkler[renkIndex];
+
+        // Çemberi diziye kaydet
+        cemberler.push({
+            x: merkezX,
+            y: merkezY,
+            r: yaricap,
+            renk: renk
+        });
+
+        // Ekranı yeniden çiz (tüm çemberlerle)
+        ekraniCiz();
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: ÇEMBER ÇİZİMİ
+        // ═══════════════════════════════════════════════
+        // ctx.arc(merkezX, merkezY, yarıçap, başlangıçAçısı, bitişAçısı)
+        // başlangıç = 0  (saat 3 yönü)
+        // bitiş = Math.PI * 2  (tam tur = 360°)
+        // Math.PI = π (pi sayısı) ≈ 3.14159
+        // 2π radyan = 360 derece
+
+        mesajGoster(`🌸 ${cemberler.length}. çember çizildi! Yarıçap = ${yaricap} piksel. Aynı yarıçapla başka merkeze çember çizmeyi dene!`);
+    }
+
+    // 📏 Yarıçapları gösteren fonksiyon
+    function yaricaplariGoster() {
+        ekraniCiz();
+
+        // Her çemberin merkezinden 4 noktaya yarıçap çiz
+        cemberler.forEach(function(c, index) {
+            // forEach = Dizideki her eleman için fonksiyonu çalıştırır
+            // c = mevcut çember, index = sıra numarası
+
+            // 4 yöne yarıçap çiz (0°, 90°, 180°, 270°)
+            for (let aci = 0; aci < 4; aci++) {
+                // aci değerini radyana çevir
+                const radyan = aci * Math.PI / 2;
+                // Çember üzerindeki nokta
+                const noktaX = c.x + Math.cos(radyan) * c.r;
+                const noktaY = c.y + Math.sin(radyan) * c.r;
+
+                // Yarıçap çizgisi (kesikli)
+                ctx.setLineDash([5, 5]);   // Kesikli çizgi: 5px çizgi, 5px boşluk
+                ctx.beginPath();
+                ctx.moveTo(c.x, c.y);
+                ctx.lineTo(noktaX, noktaY);
+                ctx.strokeStyle = '#e74c3c';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.setLineDash([]);        // Kesikli çizgiyi kapat
+
+                // Nokta
+                ctx.beginPath();
+                ctx.arc(noktaX, noktaY, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#e74c3c';
+                ctx.fill();
+            }
+
+            // r = yazısı
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = 'bold 13px Arial';
+            ctx.fillText('r=' + c.r, c.x + 5, c.y - c.r / 2);
+        });
+
+        mesajGoster('📏 Tüm yarıçaplar gösterildi! Her noktanın merkeze uzaklığı EŞİT = yarıçap.');
+    }
+
+    // 🖼️ Ekranı yeniden çizen fonksiyon
+    function ekraniCiz() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Tüm çemberleri tekrar çiz
+        cemberler.forEach(function(c) {
+            // Çember iç dolgusu (yarı saydam)
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+            ctx.fillStyle = c.renk + '22';  // '22' = çok düşük opaklık
+            ctx.fill();
+
+            // Çember kenarı
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+            ctx.strokeStyle = c.renk;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Merkez
+            merkezNoktaCiz(c.x, c.y);
+        });
+    }
+
+    // 🎚️ Slider değişince çalışan fonksiyon
+    function yaricapDegistir() {
+        yaricap = parseInt(document.getElementById('yaricapSlider').value);
+        // parseInt = Metni tam sayıya çevirir ("80" → 80)
+        document.getElementById('yaricapDeger').innerText = yaricap;
+    }
+
+    // 🗑️ Temizle
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        cemberler = [];
+        mesajGoster('Merkezin yerini ve yarıçapı ayarla, sonra "Çember Çiz" butonuna bas!');
+    }
+
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Çemberin kenar kalınlığını değiştir
+    → ekraniCiz fonksiyonunda ctx.lineWidth = 3 satırını bul
+    → 3 yerine 6 yaz. Çember daha kalın olacak!
+
+    GÖREV 2 (Kolay): Renk listesini değiştir
+    → const renkler dizisini bul
+    → Renkleri kendi seçtiğin renklerle değiştir
+    → Örnek: '#ff6b6b', '#48dbfb', '#feca57'
+
+    GÖREV 3 (Orta): Yarıçap slider aralığını genişlet
+    → <input type="range" ... max="180" ...> satırını bul
+    → max="180" yerine max="250" yaz
+    → Artık daha büyük çemberler çizebilirsin!
+
+    GÖREV 4 (Orta): 6 yöne yarıçap göster (4 yerine)
+    → yaricaplariGoster fonksiyonundaki for döngüsünü bul
+    → for (let aci = 0; aci < 4; aci++) satırında
+    → 4 yerine 6 yaz ve Math.PI / 2 yerine Math.PI / 3 yap
+    → Artık 6 yöne yarıçap çizilecek!
+
+    GÖREV 5 (Zor): Aynı merkezden 3 iç içe çember çiz
+    → cemberCiz fonksiyonundan SONRA yeni bir fonksiyon ekle:
+    
+    function icIceCember() {
+        const renkler2 = ['#e74c3c', '#f39c12', '#2ecc71'];
+        for (let i = 1; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.arc(merkezX, merkezY, yaricap * i * 0.5, 0, Math.PI * 2);
+            ctx.strokeStyle = renkler2[i-1];
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    }
+    → Yeni bir buton ekle: <button onclick="icIceCember()">İç İçe Çember</button>
+
+    ============================================================ -->
+
+</body>
+</html>

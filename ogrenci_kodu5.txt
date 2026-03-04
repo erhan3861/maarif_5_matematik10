@@ -1,0 +1,328 @@
+<!-- ============================================================
+   🚂 TREN YOLCULUĞU - ÖĞRENCİ KODU
+   📌 Konu: Paralel doğrular ve eşit uzaklık
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Tren Yolculuğu - Kodlama Pratiği</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #0a1a0a;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        h2 { color: #2ecc71; }
+        canvas {
+            border: 2px solid #2ecc71;
+            border-radius: 10px;
+            margin: 10px;
+        }
+        .bilgi {
+            background: rgba(46, 204, 113, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2ecc71;
+            max-width: 550px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        button {
+            background: #2ecc71;
+            color: #10142b;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: bold;
+        }
+        button:hover { background: #27ae60; }
+        .ayar-panel {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ayar-panel label { font-size: 14px; color: #2ecc71; }
+        input[type=range] { width: 140px; }
+    </style>
+</head>
+<body>
+
+    <h2>🚂 Tren Yolculuğu - Paralel Doğrular</h2>
+    <canvas id="cizimAlani" width="580" height="400"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        İki ray arasındaki mesafeyi ayarla ve "Rayları Çiz" butonuna bas!
+    </div>
+
+    <div class="ayar-panel">
+        <label>Raylar Arası Mesafe: <span id="mesafeDeger">100</span> px</label>
+        <input type="range" id="mesafeSlider" min="40" max="200" value="100"
+            oninput="document.getElementById('mesafeDeger').innerText = this.value">
+    </div>
+
+    <div>
+        <button onclick="raylariCiz()">🚂 Rayları Çiz</button>
+        <button onclick="dikmeleriGoster()">📐 Dikmeleri Göster</button>
+        <button onclick="traversleriEkle()">🪵 Traversleri Ekle</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: DEĞİŞKENLER
+    // ============================================================
+    
+    const canvas = document.getElementById('cizimAlani');
+    const ctx = canvas.getContext('2d');
+
+    // 1. Rayın Y konumu (alt kısım)
+    const ray1Y = canvas.height * 0.7;
+
+    // Dikme noktaları (1. ray üzerinde eşit aralıklı)
+    // Bu noktalardan yukarı çıkarak 2. rayı oluşturacağız
+    const dikmeNoktalari = [100, 200, 300, 400, 500];
+    // x koordinatları: Her biri 1. ray üzerindeki farklı noktalar
+
+    // ============================================================
+    // 📚 BÖLÜM 2: RAY ÇİZİM FONKSİYONU
+    // ============================================================
+    
+    function raylariCiz() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Slider'dan mesafe değerini al
+        const mesafe = parseInt(document.getElementById('mesafeSlider').value);
+
+        // 2. Rayın Y konumu
+        const ray2Y = ray1Y - mesafe;
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: PARALEL DOĞRULAR
+        // ═══════════════════════════════════════════════
+        // Paralel doğrular = Aralarındaki uzaklık HER YERDE EŞİT olan doğrular
+        // Paralel doğrular ASLA KESİŞMEZ!
+        // Sembolü: ∥ (iki dikey çizgi)
+        // Örnek: d₁ ∥ d₂ → "d₁ doğrusu d₂ doğrusuna paraleldir"
+
+        // ─── 1. RAY (YEŞİL) ───
+        ctx.beginPath();
+        ctx.moveTo(0, ray1Y);
+        ctx.lineTo(canvas.width, ray1Y);
+        ctx.strokeStyle = '#2ecc71';    // Yeşil
+        ctx.lineWidth = 6;             // Kalın çizgi
+        ctx.stroke();
+
+        // 1. Ray etiketi
+        ctx.fillStyle = '#2ecc71';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('🚂 1. Ray (d₁)', 10, ray1Y + 25);
+
+        // ─── 2. RAY (KIRMIZI) ───
+        ctx.beginPath();
+        ctx.moveTo(0, ray2Y);
+        ctx.lineTo(canvas.width, ray2Y);
+        ctx.strokeStyle = '#e74c3c';    // Kırmızı
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // 2. Ray etiketi
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('🚂 2. Ray (d₂)', 10, ray2Y - 12);
+
+        // ─── PARALEL SEMBOLLERİ ───
+        // ortada ∥ sembolü
+        const ortaY = (ray1Y + ray2Y) / 2;
+        ctx.fillStyle = '#f1c40f';
+        ctx.font = 'bold 22px Arial';
+        ctx.fillText('∥', canvas.width / 2 - 8, ortaY + 8);
+
+        // Paralel yazısı
+        ctx.font = 'bold 13px Arial';
+        ctx.fillText('d₁ ∥ d₂', canvas.width / 2 - 20, ortaY + 28);
+        ctx.font = '11px Arial';
+        ctx.fillText('PARALEL', canvas.width / 2 - 25, ortaY + 42);
+
+        mesajGoster(`🚂 İki ray çizildi! Aralarındaki mesafe HER YERDE ${mesafe} piksel. Bu doğrular PARALELDİR (∥). Asla kesişmezler!`);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 3: DİKME FONKSİYONU
+    // ============================================================
+
+    function dikmeleriGoster() {
+        // Önce rayları çiz
+        raylariCiz();
+
+        const mesafe = parseInt(document.getElementById('mesafeSlider').value);
+        const ray2Y = ray1Y - mesafe;
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: DİKME (DİK ÇIKMA)
+        // ═══════════════════════════════════════════════
+        // Dikme = Bir doğruya 90° (dik açı) ile çizilen doğru parçası
+        // İki paralel doğru arasındaki tüm dikmeler EŞİT UZUNLUKTADIR!
+
+        // forEach = Dizideki her eleman için aynı işlemi yap
+        dikmeNoktalari.forEach(function(x, index) {
+            // Her noktadan dikme (dikey çizgi) çiz
+            
+            // Kesikli dikme çizgisi
+            ctx.setLineDash([5, 5]);         // 5px çizgi, 5px boşluk
+            ctx.beginPath();
+            ctx.moveTo(x, ray1Y);            // 1. raydan başla
+            ctx.lineTo(x, ray2Y);            // 2. raya kadar
+            ctx.strokeStyle = '#f39c12';     // Turuncu
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);              // Kesikli çizgiyi kapat
+
+            // ─── 90° sembolü ───
+            // Küçük kare çizerek dik açıyı gösteriyoruz
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x, ray1Y - 12, 12, 12);
+
+            // ─── Uzunluk etiketi ───
+            ctx.fillStyle = '#f39c12';
+            ctx.font = 'bold 12px Arial';
+            ctx.fillText(mesafe + ' px', x + 8, (ray1Y + ray2Y) / 2 + 4);
+
+            // ─── Noktalar ───
+            // 1. ray üzerindeki nokta (yeşil)
+            ctx.beginPath();
+            ctx.arc(x, ray1Y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#2ecc71';
+            ctx.fill();
+
+            // 2. ray üzerindeki nokta (kırmızı)
+            ctx.beginPath();
+            ctx.arc(x, ray2Y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#e74c3c';
+            ctx.fill();
+        });
+
+        mesajGoster(`📐 ${dikmeNoktalari.length} dikme çizildi! HEPSİ ${mesafe} px — çünkü paralel doğrulara çizilen tüm dikmeler EŞİT uzunluktadır.`);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 4: TRAVERS (DEMIR YOLU TRAVERSI)
+    // ============================================================
+
+    function traversleriEkle() {
+        raylariCiz();
+
+        const mesafe = parseInt(document.getElementById('mesafeSlider').value);
+        const ray2Y = ray1Y - mesafe;
+
+        // ═══════════════════════════════════════════════
+        // 📐 GERÇEK HAYAT BAĞLANTISI
+        // ═══════════════════════════════════════════════
+        // Tren traversleri = İki ray arasındaki eşit uzunluktaki
+        // ahşap veya beton parçalardır.
+        // Traversler iki raya DİK olarak yerleştirilir.
+
+        // Her 25 pikselde bir travers çiz
+        // for döngüsü: başlangıç=20, koşul=canvas genişliğine kadar, artış=25
+        for (let tx = 20; tx < canvas.width; tx += 25) {
+            ctx.beginPath();
+            ctx.moveTo(tx, ray1Y);            // 1. raydan başla
+            ctx.lineTo(tx, ray2Y);            // 2. raya kadar
+            ctx.strokeStyle = 'rgba(139, 69, 19, 0.4)';  // Kahverengi (yarı saydam)
+            ctx.lineWidth = 4;
+            ctx.stroke();
+        }
+
+        // Rayları tekrar üste çiz (traverslerin altında kalmasınlar)
+        ctx.beginPath();
+        ctx.moveTo(0, ray1Y); ctx.lineTo(canvas.width, ray1Y);
+        ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 6; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, ray2Y); ctx.lineTo(canvas.width, ray2Y);
+        ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 6; ctx.stroke();
+
+        // Tren emojisi
+        ctx.font = '30px Arial';
+        ctx.fillText('🚂', canvas.width / 2 - 15, (ray1Y + ray2Y) / 2 + 10);
+
+        mesajGoster('🪵 Traversler eklendi! Her travers iki raya DİK (90°) ve HEPSİ aynı uzunlukta. Tıpkı gerçek tren rayları gibi!');
+    }
+
+    // Temizle ve mesaj
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        mesajGoster('İki ray arasındaki mesafeyi ayarla ve "Rayları Çiz" butonuna bas!');
+    }
+
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Rayların renklerini değiştir
+    → 1. Ray: ctx.strokeStyle = '#2ecc71' → '#3498db' (mavi) yap
+    → 2. Ray: ctx.strokeStyle = '#e74c3c' → '#f39c12' (turuncu) yap
+    → Traverslerin rengini de değiştirmeyi dene!
+
+    GÖREV 2 (Kolay): Travers aralığını değiştir
+    → traversleriEkle fonksiyonundaki for döngüsünü bul
+    → tx += 25 yerine tx += 15 yaz (daha sık travers)
+    → tx += 50 yap (daha seyrek travers)
+    → Hangisi daha gerçekçi görünüyor?
+
+    GÖREV 3 (Orta): 3. bir ray ekle (3 paralel doğru)
+    → raylariCiz fonksiyonuna şu kodu ekle (2. ray çiziminden SONRA):
+
+    const ray3Y = ray2Y - mesafe;
+    ctx.beginPath();
+    ctx.moveTo(0, ray3Y);
+    ctx.lineTo(canvas.width, ray3Y);
+    ctx.strokeStyle = '#9b59b6';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#9b59b6';
+    ctx.font = 'bold 14px Arial';
+    ctx.fillText('🚂 3. Ray (d₃)', 10, ray3Y - 12);
+
+    → Artık 3 paralel doğru var! Hepsi birbirine eşit uzaklıkta mı?
+
+    GÖREV 4 (Orta): Dikme sayısını artır
+    → const dikmeNoktalari = [100, 200, 300, 400, 500]; dizisini bul
+    → [80, 150, 220, 290, 360, 430, 500] olarak değiştir (7 nokta)
+    → "Dikmeleri Göster" butonuna bas — daha fazla dikme!
+
+    GÖREV 5 (Zor): Gerçek hayat örnekleri ekle
+    → raylariCiz fonksiyonunun SONUNA şu kodu ekle:
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.font = '12px Arial';
+    ctx.fillText('📏 Defter çizgileri', 20, 30);
+    ctx.fillText('🦓 Zebra çizgileri', 160, 30);
+    ctx.fillText('🪜 Merdiven kenarları', 320, 30);
+    ctx.fillText('🏊 Yüzme kulvarları', 480, 30);
+
+    → Paralel doğruların günlük hayattaki örneklerini göster!
+
+    ============================================================ -->
+
+</body>
+</html>

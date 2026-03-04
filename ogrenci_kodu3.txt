@@ -1,0 +1,304 @@
+<!-- ============================================================
+   🏃 KOŞU PARKURU - ÖĞRENCİ KODU
+   📌 Konu: Pergel ile ışın üzerinde eşit doğru parçaları kesme
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Koşu Parkuru - Kodlama Pratiği</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1a0f00;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        h2 { color: #e67e22; }
+        canvas {
+            border: 2px solid #e67e22;
+            border-radius: 10px;
+            margin: 10px;
+        }
+        .bilgi {
+            background: rgba(230, 126, 34, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #e67e22;
+            max-width: 500px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        button {
+            background: #e67e22;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #d35400; }
+        .ayar-panel {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ayar-panel label { font-size: 14px; color: #f39c12; }
+        input[type=range] { width: 120px; }
+        input[type=number] { width: 50px; padding: 5px; border-radius: 5px; border: 1px solid #e67e22; background: #2d1a00; color: white; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2>🏃 Koşu Parkuru - Eşit Parçalar</h2>
+    <canvas id="cizimAlani" width="550" height="300"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        Bayrak aralığını ve sayısını ayarla, sonra "Bayrakları Dik" butonuna bas!
+    </div>
+
+    <div class="ayar-panel">
+        <label>Aralık: <span id="aralikDeger">70</span> px</label>
+        <input type="range" id="aralikSlider" min="30" max="120" value="70"
+            oninput="document.getElementById('aralikDeger').innerText = this.value">
+        <label>Bayrak Sayısı:</label>
+        <input type="number" id="bayrakSayisi" value="5" min="2" max="8">
+    </div>
+
+    <div>
+        <button onclick="bayraklariDik()">🚩 Bayrakları Dik</button>
+        <button onclick="olculeriGoster()">📏 Ölçüleri Göster</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: DEĞİŞKENLER
+    // ============================================================
+    
+    const canvas = document.getElementById('cizimAlani');
+    const ctx = canvas.getContext('2d');
+
+    // Işının başlangıç noktası (sol taraf)
+    const baslangicX = 40;
+    const baslangicY = canvas.height / 2;
+
+    // Bayrak bilgilerini saklayacak dizi
+    let bayraklar = [];
+
+    // ============================================================
+    // 📚 BÖLÜM 2: IŞIN ÇİZİMİ
+    // ============================================================
+    
+    function isinCiz() {
+        // Işın = Başlangıç noktası belli, bir yöne SONSUZ uzayan geometrik şekil
+        
+        ctx.beginPath();
+        ctx.moveTo(baslangicX, baslangicY);     // Başlangıç noktası
+        ctx.lineTo(canvas.width, baslangicY);   // Sağa doğru uzat
+        ctx.strokeStyle = '#e67e22';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Ok ucu çiz (ışının sonsuz olduğunu gösterir)
+        // ───────────────────────────────────────
+        // Ok ucu = Üçgen şekli
+        ctx.beginPath();
+        ctx.moveTo(canvas.width - 5, baslangicY);               // Uç nokta
+        ctx.lineTo(canvas.width - 20, baslangicY - 8);          // Üst kanat
+        ctx.lineTo(canvas.width - 20, baslangicY + 8);          // Alt kanat
+        ctx.closePath();                                          // Üçgeni kapat
+        ctx.fillStyle = '#e67e22';
+        ctx.fill();
+
+        // Başlangıç noktası (kalın nokta)
+        ctx.beginPath();
+        ctx.arc(baslangicX, baslangicY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#f1c40f';
+        ctx.fill();
+
+        // Etiketler
+        ctx.fillStyle = '#f1c40f';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('START', baslangicX - 15, baslangicY + 25);
+        ctx.fillStyle = '#e67e22';
+        ctx.fillText('IŞIN →', canvas.width - 70, baslangicY + 25);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 3: BAYRAK DİKME FONKSİYONU
+    // ============================================================
+
+    function bayraklariDik() {
+        // Slider'dan aralık değerini al
+        const aralik = parseInt(document.getElementById('aralikSlider').value);
+        
+        // Bayrak sayısını al
+        const sayi = parseInt(document.getElementById('bayrakSayisi').value);
+
+        // Ekranı temizle ve ışını çiz
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        isinCiz();
+        bayraklar = [];
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: EŞİT PARÇALARA BÖLME
+        // ═══════════════════════════════════════════════
+        // Pergel ile ışının başlangıcından itibaren
+        // AYNI ARALIKLA (eşit uzunlukta doğru parçaları) ilerleriz.
+        // Her adımda bir bayrak dikeriz.
+        
+        // FOR DÖNGÜSÜ = Bir işlemi belirli sayıda tekrarlar
+        // for (başlangıç; koşul; artış) { yapılacak iş }
+        
+        for (let i = 1; i <= sayi; i++) {
+            // i = Kaçıncı bayrak (1'den başlıyor)
+            
+            // Bayrak konumu = Başlangıç + (bayrak no × aralık)
+            const bayrakX = baslangicX + (i * aralik);
+            
+            // Bayrak bilgisini diziye kaydet
+            bayraklar.push({
+                x: bayrakX,
+                y: baslangicY,
+                no: i
+            });
+
+            // ─── Eşit parça çizgisi (kalın mavi) ───
+            const oncekiX = baslangicX + ((i - 1) * aralik);
+            ctx.beginPath();
+            ctx.moveTo(oncekiX, baslangicY);
+            ctx.lineTo(bayrakX, baslangicY);
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // ─── Bayrak noktası ───
+            ctx.beginPath();
+            ctx.arc(bayrakX, baslangicY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#e74c3c';
+            ctx.fill();
+
+            // ─── Bayrak emojisi ───
+            ctx.font = '18px Arial';
+            ctx.fillText('🚩', bayrakX - 9, baslangicY - 12);
+
+            // ─── Bayrak numarası ───
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Arial';
+            ctx.fillText(i + '.', bayrakX - 5, baslangicY - 30);
+        }
+
+        mesajGoster(`🚩 ${sayi} bayrak dikildi! Her iki bayrak arası: ${aralik} piksel. Eşit aralıklı!`);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 4: ÖLÇÜ GÖSTERİMİ
+    // ============================================================
+
+    function olculeriGoster() {
+        if (bayraklar.length === 0) {
+            mesajGoster('⚠️ Önce bayrakları dik!');
+            return;
+        }
+
+        const aralik = parseInt(document.getElementById('aralikSlider').value);
+
+        // Her parçanın ölçüsünü göster
+        bayraklar.forEach(function(b, index) {
+            const oncekiX = index === 0 ? baslangicX : bayraklar[index - 1].x;
+            const ortaX = (oncekiX + b.x) / 2;
+
+            // Ölçü metni
+            ctx.fillStyle = '#3498db';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(aralik + ' px', ortaX - 18, baslangicY - 40);
+
+            // Ölçü çizgisi (üstte)
+            ctx.strokeStyle = 'rgba(52, 152, 219, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(oncekiX, baslangicY - 35);
+            ctx.lineTo(b.x, baslangicY - 35);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Toplam uzaklık (altta)
+            ctx.fillStyle = '#f1c40f';
+            ctx.font = '11px Arial';
+            ctx.fillText('Toplam: ' + (aralik * (index + 1)) + ' px', b.x - 30, baslangicY + 45);
+        });
+
+        mesajGoster('📏 Tüm ölçüler gösterildi! Her parça EŞİT: ' + aralik + ' px');
+    }
+
+    // Temizle ve mesaj fonksiyonları
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        bayraklar = [];
+        isinCiz();
+        mesajGoster('Bayrak aralığını ve sayısını ayarla, sonra "Bayrakları Dik" butonuna bas!');
+    }
+
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+
+    // Sayfa yüklenince ışını çiz
+    isinCiz();
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Bayrak emojisini değiştir
+    → ctx.fillText('🚩', ...) satırını bul
+    → '🚩' yerine '⭐' veya '🏁' veya '📍' yaz
+
+    GÖREV 2 (Kolay): Eşit parça çizgisinin rengini değiştir
+    → ctx.strokeStyle = '#3498db' satırını bul
+    → '#3498db' yerine '#2ecc71' (yeşil) yaz
+
+    GÖREV 3 (Orta): Bayrak sayısı slider aralığını değiştir
+    → <input type="number" ... max="8" ...> satırını bul
+    → max="8" yerine max="15" yaz
+    → 15 bayrak dikilir mi? Ekrana sığar mı?
+
+    GÖREV 4 (Orta): Her bayrağın toplam uzaklığını göster
+    → bayraklariDik fonksiyonunda for döngüsünün içine ekle:
+    
+    ctx.fillStyle = '#f1c40f';
+    ctx.font = '10px Arial';
+    ctx.fillText('Toplam: ' + (i * aralik), bayrakX - 20, baslangicY + 35);
+
+    GÖREV 5 (Zor): Pergel yayı animasyonu ekle
+    → bayraklariDik fonksiyonunun for döngüsünde, bayrak çiziminden SONRA ekle:
+    
+    ctx.beginPath();
+    ctx.arc(oncekiX, baslangicY, aralik, -0.3, 0.3);
+    ctx.strokeStyle = 'rgba(231, 76, 60, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    → Bu, her bayrak noktasında pergelin yayını gösterecek!
+
+    ============================================================ -->
+
+</body>
+</html>

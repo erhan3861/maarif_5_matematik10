@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bahçe Tasarımı - Çember ve Yarıçap</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Fredoka:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #27ae60;
+            --dark-bg: #0d1f0d;
+            --accent: #f1c40f;
+            --text-light: #c8d6e5;
+            --canvas-bg: #132613;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            height: 100vh;
+            max-height: 780px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 24px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(39, 174, 96, 0.2);
+            height: 54px;
+            flex-shrink: 0;
+        }
+
+        .hud h1 {
+            font-family: 'Orbitron';
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .hud-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hud-btn:hover {
+            background: var(--primary);
+            color: #10142b;
+            border-color: var(--primary);
+        }
+
+        .btn-code {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-code:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .stage {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .info-panel {
+            background: rgba(39, 174, 96, 0.1);
+            border: 1px solid var(--primary);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.0rem;
+            margin-bottom: 8px;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        .canvas-container {
+            width: 90%;
+            max-width: 700px;
+            height: 310px;
+            background-color: var(--canvas-bg);
+            background-image: radial-gradient(rgba(39, 174, 96, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 2px solid rgba(39, 174, 96, 0.3);
+            border-radius: 12px;
+            position: relative;
+            cursor: crosshair;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+        }
+
+        .discovery-bubble {
+            background: rgba(241, 196, 15, 0.15);
+            border: 1px solid rgba(241, 196, 15, 0.4);
+            border-left: 4px solid #f1c40f;
+            padding: 8px 14px;
+            border-radius: 8px;
+            color: #f1c40f;
+            font-size: 0.85rem;
+            font-weight: 600;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+            margin-top: 5px;
+            opacity: 0;
+            animation: bubbleFadeIn 0.8s ease forwards;
+        }
+
+        @keyframes bubbleFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .tool-btn {
+            background: #2c3e50;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            cursor: not-allowed;
+            opacity: 0.3;
+            transition: 0.3s;
+            display: none;
+        }
+
+        .tool-btn.show {
+            display: block;
+        }
+
+        .tool-btn.active {
+            cursor: pointer;
+            opacity: 1;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 10px rgba(39, 174, 96, 0.3);
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2c3e50;
+            transition: 0.3s;
+        }
+
+        .dot.done {
+            background: #2ecc71;
+        }
+
+        .dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-box {
+            background: var(--dark-bg);
+            border: 1px solid var(--primary);
+            color: var(--text-light);
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #8395a7;
+        }
+
+        .secret-letter {
+            font-size: 2rem;
+            color: #f1c40f;
+            font-family: 'Orbitron';
+            background: rgba(241, 196, 15, 0.1);
+            border: 2px dashed #f1c40f;
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="hud">
+        <button class="hud-btn" onclick="menuyeDon()">❮ MENÜ</button>
+        <h1>BAHÇE TASARIMI</h1>
+        <div style="display:flex; gap:8px;">
+            <button class="hud-btn" onclick="openModal('missionModal')">📜 GÖREV</button>
+            <button class="hud-btn btn-code" onclick="openModal('codeModal')">💻 KODLA</button>
+        </div>
+    </div>
+
+    <div class="stage">
+        <div class="info-panel" id="instruction">
+            🌸 <b>1. Adım:</b> Okul bahçesinde <b>çeşmenin yerini</b> (merkez nokta) işaretle.
+        </div>
+        <div class="canvas-container"><canvas id="gameCanvas"></canvas></div>
+        <div id="discoveryArea"></div>
+        <div class="action-row">
+            <button class="tool-btn" id="pergelBtn" onclick="pergeliDondur()">🌀 PERGELİ DÖNDÜR</button>
+            <button class="tool-btn" id="cember2Btn" onclick="ikinciCember()">🌸 2. ÇİÇEK TARLASI</button>
+        </div>
+        <div class="progress-dots">
+            <div class="dot active" id="dot0"></div>
+            <div class="dot" id="dot1"></div>
+            <div class="dot" id="dot2"></div>
+            <div class="dot" id="dot3"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="missionModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('missionModal')">&times;</span>
+            <h2 style="color:var(--primary); margin-top:0;">GÖREV TALİMATI</h2>
+            <div
+                style="background:rgba(255,255,255,0.05); padding:12px; border-radius:10px; text-align:left; margin-bottom:10px; border-left:4px solid var(--primary);">
+                <p style="font-size:0.85rem; margin:0; color:#bdc3c7;"><b>Kazanım (MAT.5.3.2):</b> Çemberin merkezinden
+                    üzerindeki noktalara çizilen doğru parçalarının eşit uzunlukta olduğunu ve yarıçap uzunlukları eşit
+                    olan çemberler çizilebildiğini keşfeder.</p>
+            </div>
+            <p style="font-size:0.85rem; line-height:1.4;">Okul bahçesinde çeşmenin etrafına çiçek tarlası (çember)
+                oluştur. Pergeli kullanarak tüm çiçeklerin çeşmeye eşit uzaklıkta olduğunu keşfet!</p>
+        </div>
+    </div>
+
+    <div class="modal" id="codeModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('codeModal')">&times;</span>
+            <h2 style="color:var(--accent); margin-top:0;">KOD LABORATUVARI</h2>
+            <p style="font-size:0.85rem;">Kodu kopyala ve editörde çemberlerinin renkleriyle oyna!</p>
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:15px;">
+                <button id="copyBtn" class="hud-btn btn-code" onclick="copyStudentCode()"
+                    style="padding:10px 15px; font-weight:bold;">📄 KODU KOPYALA</button>
+                <a href="https://app.talent14.com/codeEditor" target="_blank" class="hud-btn btn-code"
+                    style="padding:10px 15px; background:var(--accent); color:#10142b; font-weight:bold;">💻 EDİTÖRDE
+                    DENE</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-box">
+            <div style="font-size:3rem; margin-bottom:5px;">🌸</div>
+            <h2 style="color:var(--primary); font-size: 1.2rem;">BAHÇE HAZIRLANDI!</h2>
+            <p style="font-size:0.85rem; line-height:1.5;">İki çiçek tarlası oluşturdun ve harika keşifler yaptın!</p>
+            <div
+                style="background:rgba(39,174,96,0.1); padding:10px; border-radius:8px; border-left:4px solid var(--primary); text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#bdc3c7;">📌 <b>Keşif 1:</b> Çemberin merkezinden üzerindeki
+                    <b>her noktaya</b> çizilen doğru parçaları <b>eşit uzunluktadır</b> (yarıçap).</p>
+            </div>
+            <div
+                style="background:rgba(241,196,15,0.1); padding:10px; border-radius:8px; border-left:4px solid #f1c40f; text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#f1c40f;">📌 <b>Keşif 2:</b> <b>Yarıçap uzunlukları eşit
+                        olan</b> çemberler çizilebilir! İki çiçek tarlası aynı büyüklükte.</p>
+            </div>
+            <div style="margin-top:10px;">
+                <div style="font-size:0.8rem; color:#8395a7;">GİZLİ ŞİFRE HARFİNİ BULDUN!</div>
+                <div class="secret-letter">E</div>
+            </div><br>
+            <button class="hud-btn" onclick="gorevTamamDon()"
+                style="display:inline-block; background:var(--primary); padding:10px 30px;">MENÜYE DÖN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const instText = document.getElementById('instruction');
+        const discoveryArea = document.getElementById('discoveryArea');
+        const pergelBtn = document.getElementById('pergelBtn');
+        const cember2Btn = document.getElementById('cember2Btn');
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawCanvas();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        let state = 0;
+        let merkez = null, cemberNokta = null, yaricap = 0;
+        let merkez2 = null;
+        let anlikAci = 0, anlikAci2 = 0;
+        let highlightPts = [];
+
+        canvas.addEventListener('mousedown', function (e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            if (state === 0) {
+                merkez = { x, y };
+                state = 1;
+                setDot(0, 'done'); setDot(1, 'active');
+                instText.innerHTML = "📏 <b>2. Adım:</b> Çiçek tarlasının genişliğini belirle! Çeşmeden biraz uzağa tıkla (yarıçap).";
+                showDiscovery("💡 Bu nokta çeşmenin yeri — çemberin MERKEZİ! Tüm çiçekler buraya eşit uzakta olacak.");
+                drawCanvas();
+            }
+            else if (state === 1) {
+                const dist = Math.hypot(x - merkez.x, y - merkez.y);
+                if (dist < 30) { instText.innerHTML = "⚠️ Merkeze çok yakın! Biraz daha uzağa tıkla."; return; }
+                cemberNokta = { x, y };
+                yaricap = dist;
+                state = 2;
+                setDot(1, 'done'); setDot(2, 'active');
+                instText.innerHTML = "🌀 <b>3. Adım:</b> Çit uzunluğu belirlendi! <b>PERGELİ DÖNDÜR</b> butonuna tıkla.";
+                showDiscovery(`💡 Bu uzaklık YARIÇAP = ${Math.round(yaricap)} birim. Çeşmeden tüm çiçeklere olan uzaklık bu kadar!`);
+                pergelBtn.classList.add('show', 'active');
+                drawCanvas();
+            }
+            else if (state === 5) {
+                // 2. çember için merkez seç
+                const dist = Math.hypot(x - merkez.x, y - merkez.y);
+                if (dist < yaricap * 0.5) { instText.innerHTML = "⚠️ İlk çeşmeye çok yakın! Biraz uzağa koy."; return; }
+                merkez2 = { x, y };
+                state = 6;
+                showDiscovery("💡 Aynı yarıçapla (pergel aynı açıklıkta) ikinci çember çizilecek!");
+                instText.innerHTML = "⏳ İkinci çiçek tarlası oluşuyor... Aynı yarıçap kullanılıyor!";
+                anlikAci2 = 0;
+                animateCember2();
+            }
+        });
+
+        function pergeliDondur() {
+            if (state !== 2) return;
+            pergelBtn.classList.remove('show', 'active');
+            state = 3;
+            setDot(2, 'done'); setDot(3, 'active');
+            instText.innerHTML = "⏳ Pergel dönüyor... Çeşmeye EŞİT uzaklıktaki tüm noktalar birleştiriliyor!";
+            showDiscovery("👀 Her 90°'de durup kontrol et: Her çiçeğin çeşmeye uzaklığı AYNI mı?");
+            anlikAci = 0;
+            highlightPts = [];
+            let lastPause = 0, paused = false, pauseTimer = 0;
+
+            function step() {
+                if (paused) {
+                    pauseTimer++;
+                    if (pauseTimer > 50) { paused = false; pauseTimer = 0; }
+                    drawCanvas(anlikAci); requestAnimationFrame(step); return;
+                }
+                anlikAci += 0.025;
+                const deg = anlikAci * 180 / Math.PI;
+                if (deg >= lastPause + 90 && lastPause < 270) {
+                    lastPause += 90; paused = true; pauseTimer = 0;
+                    const px = merkez.x + Math.cos(anlikAci) * yaricap;
+                    const py = merkez.y + Math.sin(anlikAci) * yaricap;
+                    highlightPts.push({ x: px, y: py, label: `${lastPause}°` });
+                    if (lastPause === 90) showDiscovery(`🌷 90°: Bu çiçek de çeşmeye ${Math.round(yaricap)} birim uzakta. EŞİT!`);
+                    else if (lastPause === 180) showDiscovery(`🌷 180°: Yarı yol — her çiçek merkeze ${Math.round(yaricap)} birim uzakta!`);
+                    else if (lastPause === 270) showDiscovery(`🌷 270°: Son çeyrek — tüm çiçekler eşit uzaklıkta!`);
+                }
+                if (anlikAci >= Math.PI * 2) {
+                    anlikAci = Math.PI * 2; state = 4;
+                    drawCanvas(anlikAci);
+                    setTimeout(() => {
+                        showDiscovery("🎯 1. çiçek tarlası tamam! Şimdi AYNI yarıçapla başka bir yere 2. tarla yapabilir misin?");
+                        instText.innerHTML = "🌸 <b>4. Adım:</b> Şimdi <b>2. ÇİÇEK TARLASI</b> butonuna tıkla!";
+                        cember2Btn.classList.add('show', 'active');
+                    }, 800);
+                    return;
+                }
+                drawCanvas(anlikAci);
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function ikinciCember() {
+            if (state !== 4) return;
+            cember2Btn.classList.remove('show', 'active');
+            state = 5;
+            instText.innerHTML = "🌸 İkinci çeşmenin yerini (merkez) seç! Aynı yarıçapla çember çizilecek.";
+            showDiscovery("💡 Pergelin açıklığını DEĞİŞTİRMEDEN ikinci çemberi çizeceğiz. Aynı büyüklükte olacak!");
+        }
+
+        function animateCember2() {
+            anlikAci2 += 0.04;
+            if (anlikAci2 > Math.PI * 2) anlikAci2 = Math.PI * 2;
+            drawCanvas(anlikAci, anlikAci2);
+            if (anlikAci2 < Math.PI * 2) {
+                requestAnimationFrame(animateCember2);
+            } else {
+                state = 7;
+                setDot(3, 'done');
+                showDiscovery("🎯 İKİ ÇEMBER de aynı büyüklükte! Yarıçapları eşit olan çemberler çizilebilir!");
+                instText.innerHTML = "✅ <b>KEŞIF:</b> Eşit yarıçaplı çemberler çizilebilir!";
+                setTimeout(() => openModal('resultModal'), 1500);
+            }
+        }
+
+        function drawCanvas(aci1 = 0, aci2 = 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Çimler
+            ctx.fillStyle = "rgba(39,174,96,0.05)";
+            for (let i = 0; i < 40; i++) {
+                ctx.fillRect((i * 137.5 + 20) % canvas.width, (i * 97.3 + 10) % canvas.height, 2, 8);
+            }
+
+            // 1. Çember
+            if (state >= 3 && aci1 > 0) {
+                // Pergel kolu
+                const px = merkez.x + Math.cos(aci1) * yaricap;
+                const py = merkez.y + Math.sin(aci1) * yaricap;
+                if (aci1 < Math.PI * 2) {
+                    ctx.beginPath(); ctx.setLineDash([3, 3]);
+                    ctx.moveTo(merkez.x, merkez.y); ctx.lineTo(px, py);
+                    ctx.strokeStyle = "#f39c12"; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.beginPath();
+                ctx.arc(merkez.x, merkez.y, yaricap, 0, Math.min(aci1, Math.PI * 2));
+                ctx.strokeStyle = "#27ae60"; ctx.lineWidth = 4;
+                ctx.shadowBlur = 12; ctx.shadowColor = "#27ae60"; ctx.stroke(); ctx.shadowBlur = 0;
+
+                if (aci1 >= Math.PI * 2) {
+                    ctx.beginPath(); ctx.arc(merkez.x, merkez.y, yaricap, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(39,174,96,0.1)"; ctx.fill();
+                }
+
+                // highlight
+                highlightPts.forEach(p => {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = "#e74c3c"; ctx.fill();
+                    ctx.beginPath(); ctx.setLineDash([3, 3]);
+                    ctx.moveTo(merkez.x, merkez.y); ctx.lineTo(p.x, p.y);
+                    ctx.strokeStyle = "rgba(231,76,60,0.4)"; ctx.lineWidth = 1; ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = "#e74c3c"; ctx.font = "10px Orbitron";
+                    ctx.fillText(`r=${Math.round(yaricap)}`, (merkez.x + p.x) / 2 + 5, (merkez.y + p.y) / 2 - 5);
+                });
+            }
+
+            // Yarıçap çizgisi (başlangıçta)
+            if (state === 2 && cemberNokta) {
+                ctx.beginPath(); ctx.setLineDash([5, 5]);
+                ctx.moveTo(merkez.x, merkez.y); ctx.lineTo(cemberNokta.x, cemberNokta.y);
+                ctx.strokeStyle = "#f39c12"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = "#f39c12"; ctx.font = "bold 12px Orbitron";
+                ctx.fillText(`r = ${Math.round(yaricap)} br`, (merkez.x + cemberNokta.x) / 2 + 5, (merkez.y + cemberNokta.y) / 2 - 8);
+                ctx.beginPath(); ctx.arc(cemberNokta.x, cemberNokta.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = "#f39c12"; ctx.fill();
+            }
+
+            // 2. Çember
+            if (merkez2 && aci2 > 0) {
+                ctx.beginPath();
+                ctx.arc(merkez2.x, merkez2.y, yaricap, 0, Math.min(aci2, Math.PI * 2));
+                ctx.strokeStyle = "#e74c3c"; ctx.lineWidth = 4;
+                ctx.shadowBlur = 12; ctx.shadowColor = "#e74c3c"; ctx.stroke(); ctx.shadowBlur = 0;
+
+                if (aci2 >= Math.PI * 2) {
+                    ctx.beginPath(); ctx.arc(merkez2.x, merkez2.y, yaricap, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(231,76,60,0.08)"; ctx.fill();
+                }
+
+                // Merkez 2
+                ctx.beginPath(); ctx.arc(merkez2.x, merkez2.y, 8, 0, Math.PI * 2);
+                ctx.fillStyle = "#e74c3c"; ctx.fill();
+                ctx.fillStyle = "#fff"; ctx.font = "bold 12px Orbitron";
+                ctx.fillText("🌸 Çeşme 2", merkez2.x - 35, merkez2.y - 16);
+
+                // Yarıçap etiketi
+                if (aci2 >= Math.PI * 2) {
+                    ctx.fillStyle = "#e74c3c"; ctx.font = "11px Orbitron";
+                    ctx.fillText(`r = ${Math.round(yaricap)} br`, merkez2.x + 10, merkez2.y + 20);
+                }
+            }
+
+            // Merkez 1
+            if (merkez) {
+                ctx.beginPath(); ctx.arc(merkez.x, merkez.y, 12, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(39,174,96,0.2)"; ctx.fill();
+                ctx.beginPath(); ctx.arc(merkez.x, merkez.y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = "#27ae60"; ctx.fill();
+                ctx.fillStyle = "#fff"; ctx.font = "bold 12px Orbitron";
+                ctx.fillText("⛲ Çeşme", merkez.x - 30, merkez.y - 16);
+            }
+        }
+
+        function showDiscovery(t) { discoveryArea.innerHTML = `<div class="discovery-bubble">${t}</div>`; }
+        function setDot(i, s) { const d = document.getElementById('dot' + i); d.className = 'dot'; if (s) d.classList.add(s); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function menuyeDon() {
+            if (window.parent && window.parent !== window) { window.parent.postMessage({ tip: 'MENUYE_DON' }, '*'); }
+            else { window.location.href = 'index.html'; }
+        }
+        function gorevTamamDon() {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ tip: 'GOREV_TAMAM', id: 2, harf: 'E' }, '*');
+                setTimeout(() => menuyeDon(), 300);
+            } else { window.location.href = 'index.html'; }
+        }
+        function copyStudentCode() {
+            const btn = document.getElementById('copyBtn'); btn.innerHTML = "⌛...";
+            fetch('ogrenci_kodu2.txt').then(r => r.text()).then(kod => {
+                if (navigator.clipboard && window.isSecureContext && window.parent === window) return navigator.clipboard.writeText(kod);
+                else { const ta = document.createElement('textarea'); ta.value = kod; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+            }).then(() => { btn.innerHTML = "✓ TAMAM"; btn.style.background = "#2ecc71"; setTimeout(() => { btn.innerHTML = "📄 KODU KOPYALA"; btn.style.background = "transparent"; }, 2000); })
+                .catch(() => alert("Dosya bulunamadı!"));
+        }
+        resizeCanvas();
+    </script>
+</body>
+
+</html>

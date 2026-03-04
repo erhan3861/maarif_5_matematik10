@@ -1,0 +1,333 @@
+<!-- ============================================================
+   🎉 PARTİ SÜSLEMESİ - ÖĞRENCİ KODU
+   📌 Konu: Açının kollarından eşit uzunlukta doğru parçaları kesme
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Parti Süslemesi - Kodlama Pratiği</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1a0a2e;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        h2 { color: #9b59b6; }
+        canvas {
+            border: 2px solid #9b59b6;
+            border-radius: 10px;
+            margin: 10px;
+        }
+        .bilgi {
+            background: rgba(155, 89, 182, 0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #9b59b6;
+            max-width: 500px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        button {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #8e44ad; }
+        .ayar-panel {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ayar-panel label { font-size: 14px; color: #bb8fce; }
+        input[type=range] { width: 120px; }
+        select { padding: 5px; border-radius: 5px; border: 1px solid #9b59b6; background: #1e0e35; color: white; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2>🎉 Parti Süslemesi - Açı Kolları</h2>
+    <canvas id="cizimAlani" width="550" height="400"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        Açıyı ve pergel aralığını ayarla, sonra "Süsle" butonuna bas!
+    </div>
+
+    <div class="ayar-panel">
+        <label>Açı: <span id="aciDeger">60</span>°</label>
+        <input type="range" id="aciSlider" min="20" max="150" value="60"
+            oninput="aciDegistir()">
+        <label>Pergel Aralığı: <span id="aralikDeger">60</span> px</label>
+        <input type="range" id="aralikSlider" min="25" max="100" value="60"
+            oninput="document.getElementById('aralikDeger').innerText = this.value">
+        <label>Süs Şekli:</label>
+        <select id="susSecimi">
+            <option value="⭐">⭐ Yıldız</option>
+            <option value="🎈">🎈 Balon</option>
+            <option value="💎">💎 Elmas</option>
+            <option value="🌟">🌟 Parlak Yıldız</option>
+        </select>
+    </div>
+
+    <div>
+        <button onclick="susle()">✨ Süsle</button>
+        <button onclick="aciYayiGoster()">📐 Açıyı Göster</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: DEĞİŞKENLER
+    // ============================================================
+    
+    const canvas = document.getElementById('cizimAlani');
+    const ctx = canvas.getContext('2d');
+
+    // Açının köşe noktası (canvas'ın ortasından biraz sola)
+    const koseX = 80;
+    const koseY = canvas.height / 2;
+
+    // Kol uzunluğu (kollar ne kadar uzun çizilecek)
+    const kolUzunluk = 400;
+
+    // ============================================================
+    // 📚 BÖLÜM 2: AÇI ÇİZİMİ
+    // ============================================================
+    
+    // 📐 Açıyı çizen ana fonksiyon
+    function aciCiz() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Açı değerini slider'dan al
+        const aciDerece = parseInt(document.getElementById('aciSlider').value);
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: DERECE → RADYAN DÖNÜŞÜMÜ
+        // ═══════════════════════════════════════════════
+        // Bilgisayar açıları RADYAN cinsinden kullanır
+        // 1 tam tur = 360° = 2π radyan
+        // Dönüşüm formülü: radyan = derece × (π / 180)
+        
+        const aciRadyan = aciDerece * (Math.PI / 180);
+
+        // ─── 1. KOL (sağa doğru yatay) ───
+        // cos(0) = 1, sin(0) = 0 → sağa doğru
+        const kol1X = koseX + Math.cos(0) * kolUzunluk;
+        const kol1Y = koseY + Math.sin(0) * kolUzunluk;
+
+        ctx.beginPath();
+        ctx.moveTo(koseX, koseY);      // Köşeden başla
+        ctx.lineTo(kol1X, kol1Y);      // Sağa çiz
+        ctx.strokeStyle = '#3498db';    // Mavi
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // ─── 2. KOL (açı kadar döndürülmüş) ───
+        // cos ve sin ile yönü hesapla
+        // Negatif açı = Yukarı doğru
+        const kol2X = koseX + Math.cos(-aciRadyan) * kolUzunluk;
+        const kol2Y = koseY + Math.sin(-aciRadyan) * kolUzunluk;
+
+        ctx.beginPath();
+        ctx.moveTo(koseX, koseY);
+        ctx.lineTo(kol2X, kol2Y);
+        ctx.strokeStyle = '#e74c3c';    // Kırmızı
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Kol etiketleri
+        ctx.fillStyle = '#3498db';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('1. Kol', kol1X - 40, kol1Y - 10);
+        ctx.fillStyle = '#e74c3c';
+        ctx.fillText('2. Kol', kol2X - 40, kol2Y - 10);
+
+        // ─── KÖŞE NOKTASI ───
+        ctx.beginPath();
+        ctx.arc(koseX, koseY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#f1c40f';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('🎉 Köşe', koseX - 25, koseY + 25);
+
+        // ─── AÇI YAYI ───
+        ctx.beginPath();
+        ctx.arc(koseX, koseY, 35, -aciRadyan, 0);  // Yay çiz
+        ctx.strokeStyle = '#9b59b6';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Açı değeri
+        ctx.fillStyle = '#9b59b6';
+        ctx.font = 'bold 14px Arial';
+        const etiketAci = -aciRadyan / 2;
+        ctx.fillText(aciDerece + '°', koseX + Math.cos(etiketAci) * 50 - 10, koseY + Math.sin(etiketAci) * 50 + 5);
+    }
+
+    // ============================================================
+    // 📚 BÖLÜM 3: SÜSLEME FONKSİYONU
+    // ============================================================
+
+    function susle() {
+        // Önce açıyı çiz
+        aciCiz();
+
+        const aralik = parseInt(document.getElementById('aralikSlider').value);
+        const aciDerece = parseInt(document.getElementById('aciSlider').value);
+        const aciRadyan = aciDerece * (Math.PI / 180);
+        const susEmoji = document.getElementById('susSecimi').value;
+
+        // Her kolda 3 süs noktası oluştur
+        const susSayisi = 3;
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: AÇININ KOLLARINDAN EŞİT PARÇA KESME
+        // ═══════════════════════════════════════════════
+        // Pergeli aynı açıklıkta tutarak:
+        // 1. Köşeden "aralik" kadar ilerle → 1. süs noktası
+        // 2. 1. süsten "aralik" kadar ilerle → 2. süs noktası
+        // 3. Her iki kolda DA aynı işlemi yap!
+
+        for (let i = 1; i <= susSayisi; i++) {
+            // ─── 1. Koldaki süs (mavi kol, yatay) ───
+            const sus1X = koseX + aralik * i;   // Yatay kol → sadece x değişir
+            const sus1Y = koseY;                // y sabit kalır
+
+            // Eşit parça çizgisi
+            ctx.beginPath();
+            ctx.moveTo(koseX + aralik * (i - 1), koseY);
+            ctx.lineTo(sus1X, sus1Y);
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // Süs emojisi
+            ctx.font = '18px Arial';
+            ctx.fillText(susEmoji, sus1X - 9, sus1Y + 6);
+
+            // Ölçü
+            ctx.fillStyle = '#3498db';
+            ctx.font = '10px Arial';
+            ctx.fillText(aralik + ' px', koseX + aralik * (i - 0.5) - 15, koseY + 20);
+
+            // ─── 2. Koldaki süs (kırmızı kol, açılı) ───
+            // cos ve sin ile açılı konumu hesapla
+            const sus2X = koseX + Math.cos(-aciRadyan) * aralik * i;
+            const sus2Y = koseY + Math.sin(-aciRadyan) * aralik * i;
+
+            // Eşit parça çizgisi
+            const onceki2X = koseX + Math.cos(-aciRadyan) * aralik * (i - 1);
+            const onceki2Y = koseY + Math.sin(-aciRadyan) * aralik * (i - 1);
+            ctx.beginPath();
+            ctx.moveTo(onceki2X, onceki2Y);
+            ctx.lineTo(sus2X, sus2Y);
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // Süs emojisi
+            ctx.font = '18px Arial';
+            ctx.fillText(susEmoji, sus2X - 9, sus2Y + 6);
+
+            // Ölçü
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = '10px Arial';
+            const ortaX = (onceki2X + sus2X) / 2;
+            const ortaY = (onceki2Y + sus2Y) / 2;
+            ctx.fillText(aralik + ' px', ortaX + 10, ortaY - 5);
+        }
+
+        mesajGoster(`✨ Her iki kolda ${susSayisi} süs! Köşeye uzaklıklar: ${aralik}, ${aralik*2}, ${aralik*3} — HER İKİ KOLDA EŞİT!`);
+    }
+
+    // Açı yayı göster
+    function aciYayiGoster() {
+        aciCiz();
+        const aciDerece = parseInt(document.getElementById('aciSlider').value);
+        let mesaj = '';
+        if (aciDerece < 90) mesaj = `${aciDerece}° = DAR AÇI (0° ile 90° arası)`;
+        else if (aciDerece === 90) mesaj = `${aciDerece}° = DİK AÇI (tam 90°)`;
+        else mesaj = `${aciDerece}° = GENİŞ AÇI (90° ile 180° arası)`;
+        mesajGoster('📐 ' + mesaj);
+    }
+
+    function aciDegistir() {
+        document.getElementById('aciDeger').innerText = document.getElementById('aciSlider').value;
+        aciCiz();
+    }
+
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        aciCiz();
+        mesajGoster('Açıyı ve pergel aralığını ayarla, sonra "Süsle" butonuna bas!');
+    }
+
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+
+    // Sayfa yüklenince açıyı çiz
+    aciCiz();
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Açıyı 90° yap ve süsle
+    → Açı slider'ını 90° yap veya aciSlider'ın value="60" kısmını value="90" yaz
+    → "Süsle" butonuna bas
+    → İki kol birbirine DİK mi? Bu açının adı ne?
+
+    GÖREV 2 (Kolay): Süs sayısını 5'e çıkar
+    → const susSayisi = 3; satırını bul
+    → 3 yerine 5 yaz
+    → Artık her kolda 5 süs olacak!
+
+    GÖREV 3 (Orta): 1. ve 2. kolun renklerini değiştir
+    → ctx.strokeStyle = '#3498db' (mavi) → '#2ecc71' (yeşil) yap
+    → ctx.strokeStyle = '#e74c3c' (kırmızı) → '#f39c12' (turuncu) yap
+
+    GÖREV 4 (Orta): Farklı süs emojileri kullan
+    → <select> etiketindeki <option> satırlarına yeni seçenek ekle:
+    → <option value="🎀">🎀 Kurdele</option>
+    → <option value="🔔">🔔 Çan</option>
+
+    GÖREV 5 (Zor): Köşeden 1., 2. ve 3. süse kesikli çizgi çiz
+    → susle fonksiyonundaki for döngüsünün İÇİNE, 
+      süs emojisinden SONRA şu kodu ekle:
+    
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(koseX, koseY);
+    ctx.lineTo(sus1X, sus1Y);
+    ctx.strokeStyle = 'rgba(241, 196, 15, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f1c40f';
+    ctx.font = '10px Arial';
+    ctx.fillText('d=' + (aralik * i), (koseX + sus1X)/2, (koseY + sus1Y)/2 - 10);
+
+    → Bu, köşeden her süse olan TOPLAM uzaklığı gösterecek!
+
+    ============================================================ -->
+
+</body>
+</html>

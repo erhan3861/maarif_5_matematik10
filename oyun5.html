@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tren Yolculuğu - Paralel Doğrular</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Fredoka:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --dark-bg: #0a1a0a;
+            --accent: #e74c3c;
+            --text-light: #c8d6e5;
+            --canvas-bg: #0f250f;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            height: 100vh;
+            max-height: 780px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 24px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(46, 204, 113, 0.2);
+            height: 54px;
+            flex-shrink: 0;
+        }
+
+        .hud h1 {
+            font-family: 'Orbitron';
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .hud-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .hud-btn:hover {
+            background: var(--primary);
+            color: #10142b;
+        }
+
+        .btn-code {
+            border-color: #f1c40f;
+            color: #f1c40f;
+        }
+
+        .btn-code:hover {
+            background: #f1c40f;
+            color: #10142b;
+        }
+
+        .stage {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .info-panel {
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid var(--primary);
+            padding: 8px 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.0rem;
+            margin-bottom: 8px;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        .canvas-container {
+            width: 90%;
+            max-width: 700px;
+            height: 320px;
+            background-color: var(--canvas-bg);
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border: 2px solid rgba(46, 204, 113, 0.3);
+            border-radius: 12px;
+            position: relative;
+            cursor: crosshair;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+        }
+
+        .discovery-bubble {
+            background: rgba(241, 196, 15, 0.15);
+            border: 1px solid rgba(241, 196, 15, 0.4);
+            border-left: 4px solid #f1c40f;
+            padding: 8px 14px;
+            border-radius: 8px;
+            color: #f1c40f;
+            font-size: 0.85rem;
+            font-weight: 600;
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+            margin-top: 5px;
+            opacity: 0;
+            animation: bubbleFadeIn 0.8s ease forwards;
+        }
+
+        @keyframes bubbleFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .tool-btn {
+            background: #2c3e50;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            cursor: not-allowed;
+            opacity: 0.3;
+            transition: 0.3s;
+            display: none;
+        }
+
+        .tool-btn.show {
+            display: block;
+        }
+
+        .tool-btn.active {
+            cursor: pointer;
+            opacity: 1;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2c3e50;
+            transition: 0.3s;
+        }
+
+        .dot.done {
+            background: #2ecc71;
+        }
+
+        .dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-box {
+            background: var(--dark-bg);
+            border: 1px solid var(--primary);
+            color: var(--text-light);
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #8395a7;
+        }
+
+        .secret-letter {
+            font-size: 2rem;
+            color: #f1c40f;
+            font-family: 'Orbitron';
+            background: rgba(241, 196, 15, 0.1);
+            border: 2px dashed #f1c40f;
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="hud">
+        <button class="hud-btn" onclick="menuyeDon()">❮ MENÜ</button>
+        <h1>TREN YOLCULUĞU</h1>
+        <div style="display:flex; gap:8px;">
+            <button class="hud-btn" onclick="openModal('missionModal')">📜 GÖREV</button>
+            <button class="hud-btn btn-code" onclick="openModal('codeModal')">💻 KODLA</button>
+        </div>
+    </div>
+
+    <div class="stage">
+        <div class="info-panel" id="instruction">
+            🚂 <b>1. Adım:</b> İlk tren rayı (doğru) ekrana çizildi. Şimdi <b>gönye ile 3 farklı noktadan dikme
+                indir</b> — doğrunun üstüne tıkla!
+        </div>
+        <div class="canvas-container"><canvas id="gameCanvas"></canvas></div>
+        <div id="discoveryArea"></div>
+        <div class="action-row">
+            <button class="tool-btn" id="birBtn" onclick="birlestir()">🔗 NOKTALARI BİRLEŞTİR</button>
+        </div>
+        <div class="progress-dots">
+            <div class="dot active" id="dot0"></div>
+            <div class="dot" id="dot1"></div>
+            <div class="dot" id="dot2"></div>
+            <div class="dot" id="dot3"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="missionModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('missionModal')">&times;</span>
+            <h2 style="color:var(--primary); margin-top:0;">GÖREV TALİMATI</h2>
+            <div
+                style="background:rgba(255,255,255,0.05); padding:12px; border-radius:10px; text-align:left; margin-bottom:10px; border-left:4px solid var(--primary);">
+                <p style="font-size:0.85rem; margin:0; color:#bdc3c7;"><b>Kazanım (MAT.5.3.2):</b> Gönye yardımıyla bir
+                    doğruya eşit uzaklıktaki noktaları belirleyerek paralel doğruyu çizer. Paralel doğruları tanır.</p>
+            </div>
+            <p style="font-size:0.85rem; line-height:1.4;">Tren rayları birbirine <b>paralel</b>! İlk raydan eşit
+                uzaklıkta noktalar bularak ikinci rayı oluştur. Tıpkı gerçek tren rayları gibi!</p>
+        </div>
+    </div>
+
+    <div class="modal" id="codeModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal('codeModal')">&times;</span>
+            <h2 style="color:#f1c40f; margin-top:0;">KOD LABORATUVARI</h2>
+            <p style="font-size:0.85rem;">Kodu kopyala ve editörde ray renklerini değiştir!</p>
+            <div style="display:flex; justify-content:center; gap:10px; margin-top:15px;">
+                <button id="copyBtn" class="hud-btn btn-code" onclick="copyStudentCode()"
+                    style="padding:10px 15px; font-weight:bold;">📄 KODU KOPYALA</button>
+                <a href="https://app.talent14.com/codeEditor" target="_blank" class="hud-btn btn-code"
+                    style="padding:10px 15px; background:#f1c40f; color:#10142b; font-weight:bold;">💻 EDİTÖRDE DENE</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-box">
+            <div style="font-size:3rem; margin-bottom:5px;">🚂</div>
+            <h2 style="color:var(--primary); font-size:1.2rem;">RAYLAR HAZIR!</h2>
+            <p style="font-size:0.85rem; line-height:1.5;">Bir doğruya eşit uzaklıktaki noktaları birleştirerek
+                <b>paralel doğru</b> oluşturdun!</p>
+            <div
+                style="background:rgba(46,204,113,0.1); padding:10px; border-radius:8px; border-left:4px solid var(--primary); text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#bdc3c7;">📌 <b>Paralel Doğrular:</b> Aralarındaki uzaklık
+                    her yerde <b>eşit</b> olan iki doğruya <b>paralel doğrular</b> denir. Paralel doğrular asla
+                    kesişmez!</p>
+            </div>
+            <div
+                style="background:rgba(241,196,15,0.1); padding:10px; border-radius:8px; border-left:4px solid #f1c40f; text-align:left; margin:10px 0;">
+                <p style="font-size:0.8rem; margin:0; color:#f1c40f;">💡 <b>Günlük Hayat:</b> Tren rayları, zebra
+                    çizgileri, defter çizgileri, merdiven basamak kenarları — hepsi paralel doğrular!</p>
+            </div>
+            <div style="margin-top:10px;">
+                <div style="font-size:0.8rem; color:#8395a7;">GİZLİ ŞİFRE HARFİNİ BULDUN!</div>
+                <div class="secret-letter">E</div>
+            </div><br>
+            <button class="hud-btn" onclick="gorevTamamDon()"
+                style="display:inline-block; background:var(--primary); padding:10px 30px; color:#10142b;">MENÜYE
+                DÖN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const instText = document.getElementById('instruction');
+        const discoveryArea = document.getElementById('discoveryArea');
+        const birBtn = document.getElementById('birBtn');
+
+        function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; drawCanvas(); }
+        window.addEventListener('resize', resizeCanvas);
+
+        let state = 0; // 0=dikme bekle, 1=3 dikme tamamlandı, 2=birleştir animasyonu, 3=bitti
+        let dogruY = 0;
+        const dikmeUzunluk = 100; // Eşit uzaklık
+        let dikmeler = []; // {x, yTop} - dikme noktaları
+        let parallelAnimProgress = 0;
+
+        function calcDogruY() { dogruY = canvas.height * 0.7; }
+
+        canvas.addEventListener('mousedown', function (e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            if (state === 0 && dikmeler.length < 3) {
+                calcDogruY();
+                // Doğru üzerine veya yakınına tıklanmalı
+                if (Math.abs(y - dogruY) > 40) {
+                    instText.innerHTML = "⚠️ <b>1. ray (yeşil çizgi)</b> üzerine veya yakınına tıkla!";
+                    return;
+                }
+                // Çok yakın noktaları engelle
+                if (dikmeler.some(d => Math.abs(d.x - x) < 60)) {
+                    instText.innerHTML = "⚠️ Diğer dikmeye çok yakın! Biraz daha uzağa tıkla.";
+                    return;
+                }
+
+                const dikme = { x: x, yTop: dogruY - dikmeUzunluk, placed: false };
+                dikmeler.push(dikme);
+
+                // Dikme animasyonu
+                let animY = dogruY;
+                function animDikme() {
+                    animY -= 3;
+                    if (animY <= dikme.yTop) {
+                        animY = dikme.yTop;
+                        dikme.placed = true;
+                        drawCanvas();
+
+                        if (dikmeler.length === 1) {
+                            setDot(0, 'done'); setDot(1, 'active');
+                            showDiscovery(`📐 1. dikme: ${dikmeUzunluk} birim! Gönye ile dik (90°) çizildi. 2 tane daha ekle!`);
+                            instText.innerHTML = `📐 1. dikme tamam (${dikmeUzunluk} br)! <b>2. dikmeyi</b> doğru üzerinde farklı bir noktaya koy.`;
+                        } else if (dikmeler.length === 2) {
+                            setDot(1, 'done'); setDot(2, 'active');
+                            showDiscovery(`📐 2. dikme de ${dikmeUzunluk} birim! Her iki dikme AYNI uzunlukta. Son bir tane daha!`);
+                            instText.innerHTML = `📐 2. dikme tamam! <b>3. dikmeyi</b> de ekle — son adım!`;
+                        } else if (dikmeler.length === 3) {
+                            state = 1;
+                            setDot(2, 'done'); setDot(3, 'active');
+                            showDiscovery(`🤔 3 noktayı da eşit uzaklıkta (${dikmeUzunluk} br) yerleştirdin. Bu uç noktalar birleştirilirse ne oluşur?`);
+                            instText.innerHTML = "🔗 <b>Son Adım:</b> Dikme uçlarını birleştir! <b>NOKTALARI BİRLEŞTİR</b> butonuna tıkla.";
+                            birBtn.classList.add('show', 'active');
+                        }
+                        return;
+                    }
+                    drawCanvas();
+                    // Animasyon çizgisi
+                    ctx.beginPath(); ctx.moveTo(dikme.x, dogruY); ctx.lineTo(dikme.x, animY);
+                    ctx.strokeStyle = "#e74c3c"; ctx.lineWidth = 3;
+                    ctx.shadowBlur = 10; ctx.shadowColor = "#e74c3c"; ctx.stroke(); ctx.shadowBlur = 0;
+                    // 90° sembolü
+                    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+                    ctx.strokeRect(dikme.x, dogruY - 12, 12, 12);
+                    requestAnimationFrame(animDikme);
+                }
+                animDikme();
+            }
+        });
+
+        function birlestir() {
+            if (state !== 1) return;
+            birBtn.classList.remove('show', 'active');
+            state = 2;
+            instText.innerHTML = "⏳ Noktalar birleştiriliyor... 2. ray oluşuyor!";
+
+            parallelAnimProgress = 0;
+            // Sort dikmeler by x
+            dikmeler.sort((a, b) => a.x - b.x);
+
+            function animParallel() {
+                parallelAnimProgress += 0.02;
+                if (parallelAnimProgress > 1) parallelAnimProgress = 1;
+                drawCanvas();
+
+                // 2. ray çizgisi (animasyonlu)
+                const startX = dikmeler[0].x - 100;
+                const endX = dikmeler[2].x + 100;
+                const currentEnd = startX + (endX - startX) * parallelAnimProgress;
+                const topY = dogruY - dikmeUzunluk;
+
+                ctx.beginPath();
+                ctx.moveTo(startX, topY);
+                ctx.lineTo(currentEnd, topY);
+                ctx.strokeStyle = "#e74c3c";
+                ctx.lineWidth = 6;
+                ctx.shadowBlur = 15; ctx.shadowColor = "#e74c3c";
+                ctx.stroke(); ctx.shadowBlur = 0;
+
+                // Uç parıltı
+                if (parallelAnimProgress < 1) {
+                    ctx.beginPath(); ctx.arc(currentEnd, topY, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(231,76,60,0.6)"; ctx.fill();
+                }
+
+                if (parallelAnimProgress < 1) {
+                    requestAnimationFrame(animParallel);
+                } else {
+                    state = 3;
+                    setDot(3, 'done');
+
+                    // Paralel sembolü çiz
+                    drawCanvas();
+                    drawParallelFull();
+
+                    showDiscovery("🎯 İKİNCİ RAY oluştu! İki doğru arasındaki uzaklık HER YERDE EŞİT → PARALEL DOĞRULAR!");
+                    instText.innerHTML = "✅ <b>PARALEL DOĞRULAR:</b> Aralarındaki uzaklık her yerde eşit — asla kesişmezler!";
+
+                    setTimeout(() => openModal('resultModal'), 2000);
+                }
+            }
+            animParallel();
+        }
+
+        function drawParallelFull() {
+            const topY = dogruY - dikmeUzunluk;
+            ctx.beginPath();
+            ctx.moveTo(0, topY); ctx.lineTo(canvas.width, topY);
+            ctx.strokeStyle = "#e74c3c"; ctx.lineWidth = 6;
+            ctx.shadowBlur = 12; ctx.shadowColor = "#e74c3c"; ctx.stroke(); ctx.shadowBlur = 0;
+
+            // Paralel sembolü (||)
+            const midX = canvas.width / 2;
+            ctx.fillStyle = "#f1c40f"; ctx.font = "bold 18px Orbitron";
+            ctx.fillText("∥", midX - 8, (dogruY + topY) / 2 + 6);
+            ctx.font = "11px Fredoka"; ctx.fillStyle = "#f1c40f";
+            ctx.fillText("PARALEL", midX - 30, (dogruY + topY) / 2 + 22);
+
+            // Etiketler
+            ctx.fillStyle = "#e74c3c"; ctx.font = "bold 12px Orbitron";
+            ctx.fillText("🚂 2. Ray", 15, topY - 8);
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            calcDogruY();
+
+            // Arka plan - çim
+            ctx.fillStyle = "rgba(46,204,113,0.03)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Ray (doğru)
+            ctx.beginPath();
+            ctx.moveTo(0, dogruY); ctx.lineTo(canvas.width, dogruY);
+            ctx.strokeStyle = "#2ecc71"; ctx.lineWidth = 6;
+            ctx.shadowBlur = 10; ctx.shadowColor = "#2ecc71"; ctx.stroke(); ctx.shadowBlur = 0;
+
+            // Traversler (tren rayı görünümü)
+            ctx.strokeStyle = "rgba(139,69,19,0.3)"; ctx.lineWidth = 3;
+            for (let tx = 20; tx < canvas.width; tx += 30) {
+                ctx.beginPath();
+                ctx.moveTo(tx, dogruY - 8); ctx.lineTo(tx, dogruY + 8); ctx.stroke();
+            }
+
+            ctx.fillStyle = "#2ecc71"; ctx.font = "bold 12px Orbitron";
+            ctx.fillText("🚂 1. Ray (Doğru)", 15, dogruY + 25);
+
+            // Dikmeler
+            dikmeler.forEach((d, i) => {
+                if (!d.placed) return;
+                // Dikme çizgisi
+                ctx.beginPath(); ctx.moveTo(d.x, dogruY); ctx.lineTo(d.x, d.yTop);
+                ctx.strokeStyle = "#e74c3c"; ctx.lineWidth = 3;
+                ctx.shadowBlur = 8; ctx.shadowColor = "#e74c3c"; ctx.stroke(); ctx.shadowBlur = 0;
+
+                // 90° sembol
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+                ctx.strokeRect(d.x, dogruY - 14, 14, 14);
+                ctx.beginPath(); ctx.arc(d.x + 7, dogruY - 7, 2, 0, Math.PI * 2);
+                ctx.fillStyle = "#fff"; ctx.fill();
+
+                // Uzunluk etiketi
+                ctx.fillStyle = "#e74c3c"; ctx.font = "bold 11px Orbitron";
+                ctx.fillText(`${dikmeUzunluk}`, d.x + 8, (dogruY + d.yTop) / 2 + 4);
+
+                // Üst nokta
+                ctx.beginPath(); ctx.arc(d.x, d.yTop, 6, 0, Math.PI * 2);
+                ctx.fillStyle = "#f1c40f"; ctx.fill();
+
+                // Alt nokta
+                ctx.beginPath(); ctx.arc(d.x, dogruY, 5, 0, Math.PI * 2);
+                ctx.fillStyle = "#2ecc71"; ctx.fill();
+            });
+
+            // Bitti ise 2. rayı göster
+            if (state === 3) {
+                drawParallelFull();
+                // Traversler 2. ray
+                const topY = dogruY - dikmeUzunluk;
+                ctx.strokeStyle = "rgba(139,69,19,0.3)"; ctx.lineWidth = 3;
+                for (let tx = 20; tx < canvas.width; tx += 30) {
+                    ctx.beginPath();
+                    ctx.moveTo(tx, topY - 8); ctx.lineTo(tx, topY + 8); ctx.stroke();
+                }
+            }
+        }
+
+        function showDiscovery(t) { discoveryArea.innerHTML = `<div class="discovery-bubble">${t}</div>`; }
+        function setDot(i, s) { const d = document.getElementById('dot' + i); d.className = 'dot'; if (s) d.classList.add(s); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function menuyeDon() { if (window.parent && window.parent !== window) window.parent.postMessage({ tip: 'MENUYE_DON' }, '*'); else window.location.href = 'index.html'; }
+        function gorevTamamDon() { if (window.parent && window.parent !== window) { window.parent.postMessage({ tip: 'GOREV_TAMAM', id: 5, harf: 'E' }, '*'); setTimeout(() => menuyeDon(), 300); } else window.location.href = 'index.html'; }
+        function copyStudentCode() {
+            const btn = document.getElementById('copyBtn'); btn.innerHTML = "⌛...";
+            fetch('ogrenci_kodu5.txt').then(r => r.text()).then(kod => { if (navigator.clipboard && window.isSecureContext && window.parent === window) return navigator.clipboard.writeText(kod); else { const ta = document.createElement('textarea'); ta.value = kod; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); } })
+                .then(() => { btn.innerHTML = "✓ TAMAM"; btn.style.background = "#2ecc71"; setTimeout(() => { btn.innerHTML = "📄 KODU KOPYALA"; btn.style.background = "transparent"; }, 2000); }).catch(() => alert("Dosya bulunamadı!"));
+        }
+
+        showDiscovery("💡 İlk ray (yeşil doğru) hazır! Gönye ile doğrudan EŞİT UZAKLIKTA 3 nokta belirle.");
+        resizeCanvas();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,238 @@
+<!-- ============================================================
+   🏫 SINIF HARİTASI - ÖĞRENCİ KODU
+   📌 Konu: İki noktadan geçen yalnız bir doğru çizilebilir
+   
+   Bu kodu Talent14 editörüne yapıştır ve çalıştır!
+   Sonra aşağıdaki GÖREVLERİ tamamla.
+============================================================ -->
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Sınıf Haritası - Kodlama Pratiği</title>
+    <style>
+        /* ===== ARKA PLAN VE GENEL STIL ===== */
+        body {
+            margin: 0;
+            display: flex;            /* Elemanları yan yana dizer */
+            flex-direction: column;   /* Elemanları alt alta dizer */
+            align-items: center;      /* Yatayda ortalar */
+            background: #1a1a2e;      /* Koyu mavi arka plan */
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        h2 { color: #3498db; }
+
+        /* ===== ÇİZİM ALANI (CANVAS) ===== */
+        canvas {
+            border: 2px solid #3498db;   /* Mavi kenarlık */
+            border-radius: 10px;         /* Yuvarlak köşeler */
+            cursor: crosshair;           /* Artı işareti imleç */
+            margin: 10px;
+        }
+
+        /* ===== BİLGİ KUTUSU ===== */
+        .bilgi {
+            background: rgba(52, 152, 219, 0.2);   /* Yarı saydam mavi */
+            padding: 10px 20px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+            max-width: 500px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* ===== BUTON STİLİ ===== */
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+
+    <h2>🏫 Sınıf Haritası</h2>
+
+    <!-- Canvas = Üzerine çizim yapabileceğimiz HTML elemanı -->
+    <canvas id="cizimAlani" width="500" height="350"></canvas>
+
+    <div class="bilgi" id="mesaj">
+        Ekrana tıklayarak 2 nokta koy. Sonra "Doğru Çiz" butonuna bas!
+    </div>
+
+    <div>
+        <button onclick="dogruCiz()">📏 Doğru Çiz</button>
+        <button onclick="temizle()">🗑️ Temizle</button>
+    </div>
+
+    <script>
+    // ============================================================
+    // 📚 BÖLÜM 1: CANVAS (ÇİZİM ALANI) TANIMLAMASI
+    // ============================================================
+    
+    // Canvas elemanını al
+    // getElementById = Belirtilen id'ye sahip HTML elemanını bulur
+    const canvas = document.getElementById('cizimAlani');
+    
+    // Çizim bağlamını al (2 boyutlu çizim yapacağız)
+    // getContext('2d') = Canvas üzerine 2D çizim araçlarını verir
+    const ctx = canvas.getContext('2d');
+
+    // ============================================================
+    // 📚 BÖLÜM 2: DEĞİŞKENLER
+    // ============================================================
+    
+    // noktalar = Tıklanan noktaları saklayacak DİZİ (array)
+    // Dizi: Birden fazla değeri sıralı saklayan yapı → [değer1, değer2, ...]
+    let noktalar = [];
+
+    // ============================================================
+    // 📚 BÖLÜM 3: TIKLAMA OLAYI (EVENT LISTENER)
+    // ============================================================
+    
+    // Canvas'a tıklanınca çalışacak fonksiyon (olay dinleyici)
+    // addEventListener = Bir HTML elemanına olay (event) bağlar
+    // 'mousedown' = Fare tuşuna basıldığında tetiklenir
+    canvas.addEventListener('mousedown', function(e) {
+        
+        // En fazla 2 nokta koyabilirsin
+        if (noktalar.length >= 2) return;  // return = Fonksiyondan çık
+
+        // Tıklanan koordinatları hesapla
+        // getBoundingClientRect() = Canvas'ın ekrandaki konumunu verir
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;   // Yatay konum (sol-sağ)
+        const y = e.clientY - rect.top;    // Dikey konum (yukarı-aşağı)
+
+        // Noktayı diziye ekle
+        // push() = Dizinin sonuna yeni eleman ekler
+        noktalar.push({ x: x, y: y });
+
+        // Noktayı ekrana çiz
+        noktaCiz(x, y, noktalar.length === 1 ? 'Ali 👦' : 'Zeynep 👧');
+
+        // Mesajı güncelle
+        if (noktalar.length === 1) {
+            mesajGoster('1. nokta (Ali) konuldu! Şimdi 2. noktayı koy.');
+        } else {
+            mesajGoster('2 nokta hazır! "Doğru Çiz" butonuna bas.');
+        }
+    });
+
+    // ============================================================
+    // 📚 BÖLÜM 4: ÇİZİM FONKSİYONLARI
+    // ============================================================
+
+    // 🔵 Nokta çizen fonksiyon
+    // Fonksiyon = Belirli bir işi yapan, tekrar kullanılabilir kod bloğu
+    function noktaCiz(x, y, isim) {
+        // Daire çiz (nokta)
+        ctx.beginPath();                    // Yeni çizim başlat
+        ctx.arc(x, y, 8, 0, Math.PI * 2);  // Daire: merkez(x,y), yarıçap=8
+        ctx.fillStyle = '#f39c12';          // Dolgu rengi: turuncu
+        ctx.fill();                         // Doldur
+
+        // İsim yaz
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText(isim, x - 25, y - 15);  // fillText = Metin yaz
+    }
+
+    // 📏 Doğru çizen fonksiyon
+    function dogruCiz() {
+        // 2 nokta yoksa uyarı ver
+        if (noktalar.length < 2) {
+            mesajGoster('⚠️ Önce 2 nokta koy!');
+            return;
+        }
+
+        // İki nokta arasını al
+        const A = noktalar[0];   // 1. nokta (dizinin 0. elemanı)
+        const B = noktalar[1];   // 2. nokta (dizinin 1. elemanı)
+
+        // ═══════════════════════════════════════════════
+        // 📐 MATEMATİK: Doğruyu iki yöne uzatma
+        // ═══════════════════════════════════════════════
+        // Doğru sonsuz uzar, bu yüzden iki noktayı birleştirip
+        // her iki yöne doğru uzatıyoruz.
+        
+        // atan2 = İki nokta arasındaki açıyı hesaplar (radyan cinsinden)
+        const aci = Math.atan2(B.y - A.y, B.x - A.x);
+        
+        // cos ve sin ile doğrunun yönünü bulup uzatıyoruz
+        const uzunluk = 1000;  // Çok uzağa çiz (sonsuz gibi)
+        const basX = A.x - Math.cos(aci) * uzunluk;
+        const basY = A.y - Math.sin(aci) * uzunluk;
+        const sonX = A.x + Math.cos(aci) * uzunluk;
+        const sonY = A.y + Math.sin(aci) * uzunluk;
+
+        // Doğruyu çiz
+        ctx.beginPath();
+        ctx.moveTo(basX, basY);      // Başlangıç noktası
+        ctx.lineTo(sonX, sonY);      // Bitiş noktası
+        ctx.strokeStyle = '#3498db'; // Çizgi rengi: mavi
+        ctx.lineWidth = 3;          // Çizgi kalınlığı
+        ctx.stroke();                // Çiz!
+
+        // Noktaları tekrar çiz (çizginin üstünde görünsünler)
+        noktaCiz(A.x, A.y, 'Ali 👦');
+        noktaCiz(B.x, B.y, 'Zeynep 👧');
+
+        mesajGoster('📌 İki noktadan geçen yalnız BİR doğru çizilebilir! Farklı doğru çizmeyi dene — çizemezsin!');
+    }
+
+    // 🗑️ Temizleme fonksiyonu
+    function temizle() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);  // Canvas'ı temizle
+        noktalar = [];   // Noktaları sıfırla
+        mesajGoster('Ekrana tıklayarak 2 nokta koy. Sonra "Doğru Çiz" butonuna bas!');
+    }
+
+    // 💬 Mesaj gösterme fonksiyonu
+    function mesajGoster(metin) {
+        document.getElementById('mesaj').innerText = metin;
+    }
+    </script>
+
+    <!-- ============================================================
+    🎯 GÖREVLER (Kodu değiştirerek dene!)
+    ============================================================
+
+    GÖREV 1 (Kolay): Noktaların rengini değiştir
+    → noktaCiz fonksiyonunda ctx.fillStyle = '#f39c12' satırını bul
+    → '#f39c12' yerine '#e74c3c' (kırmızı) veya '#2ecc71' (yeşil) yaz
+    → Kaydet ve çalıştır!
+
+    GÖREV 2 (Kolay): Doğrunun rengini değiştir
+    → dogruCiz fonksiyonunda ctx.strokeStyle = '#3498db' satırını bul
+    → '#3498db' yerine '#e74c3c' (kırmızı) yaz
+    → Kaydet ve çalıştır!
+
+    GÖREV 3 (Orta): Doğrunun kalınlığını değiştir
+    → ctx.lineWidth = 3 satırını bul
+    → 3 yerine 6 veya 10 yaz. Ne oluyor?
+    
+    GÖREV 4 (Orta): 3. bir nokta (Mehmet) eklenebilir mi?
+    → noktalar.length >= 2 satırını bul
+    → 2 yerine 3 yaz
+    → 3 nokta koyup "Doğru Çiz" butonuna bas
+    → Doğru 3 noktadan da geçiyor mu? Neden?
+
+    GÖREV 5 (Zor): Noktaların yarıçapını büyüt
+    → ctx.arc(x, y, 8, 0, Math.PI * 2) satırını bul
+    → 8 yerine 15 yaz
+    → Noktalar ne kadar büyüdü?
+
+    ============================================================ -->
+
+</body>
+</html>
